@@ -1,15 +1,35 @@
 import { getSessionUser } from "@/lib/server/auth";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "iad1";
 
 const MAX_AUDIO_BYTES = 5 * 1024 * 1024; // 5 MB
-const QURAN_STYLE_PROMPT = "بسم الله الرحمن الرحيم، تلاوة القرآن الكريم باللغة العربية الفصحى";
+const NO_SPEECH_CUTOFF = 0.78;
+
+/** Known Whisper Arabic subtitle/silence hallucinations to discard. */
+const HALLUCINATION_PATTERNS = [
+  /شكرا\s*للمشاهد/,
+  /اشترك.*القنا/,
+  /لا\s*تنسوا\s*الاشتراك/,
+  /ترجمة\s*نانسي/,
+  /تلاوة\s*القرآن\s*الكريم/,
+];
 
 interface WhisperProvider {
   name: "groq" | "openai";
   endpoint: string;
   model: string;
   apiKey: string;
+}
+
+interface WhisperSegment {
+  text?: string;
+  no_speech_prob?: number;
+}
+
+interface WhisperVerboseResponse {
+  text?: string;
+  segments?: WhisperSegment[];
 }
 
 function resolveProvider(): WhisperProvider | null {
@@ -34,6 +54,25 @@ function resolveProvider(): WhisperProvider | null {
   return null;
 }
 
+function cleanWhisperText(data: WhisperVerboseResponse): string {
+  // If verbose segments are present, drop segments that are almost certainly
+  // breath/background noise rather than speech.
+  if (Array.isArray(data.segments) && data.segments.length > 0) {
+    const spoken = data.segments
+      .filter((s) => (s.no_speech_prob ?? 0) < NO_SPEECH_CUTOFF)
+      .map((s) => (s.text ?? "").trim())
+      .filter(Boolean)
+      .join(" ")
+      .trim();
+    if (!spoken) return "";
+    if (HALLUCINATION_PATTERNS.some((re) => re.test(spoken))) return "";
+    return spoken;
+  }
+  const raw = typeof data.text === "string" ? data.text.trim() : "";
+  if (!raw || HALLUCINATION_PATTERNS.some((re) => re.test(raw))) return "";
+  return raw;
+}
+
 /** Reports whether server-side Whisper transcription is configured. */
 export async function GET() {
   const provider = resolveProvider();
@@ -49,23 +88,25 @@ export async function GET() {
  * standard MediaRecorder without depending on Google's Web Speech API.
  */
 export async function POST(req: Request) {
-  const user = await getSessionUser();
+  const provider = resolveProvider();
+
+  // Overlap session verification with multipart parsing to shave latency off
+  // every recitation chunk.
+  const [user, formData] = await Promise.all([
+    getSessionUser(),
+    req.formData().catch(() => null),
+  ]);
+
   if (!user) {
     return Response.json({ error: "Sign in to use AI Whisper voice recognition" }, { status: 401 });
   }
-
-  const provider = resolveProvider();
   if (!provider) {
     return Response.json(
       { error: "Whisper voice transcription is not configured (set GROQ_API_KEY)." },
       { status: 503 }
     );
   }
-
-  let formData: FormData;
-  try {
-    formData = await req.formData();
-  } catch {
+  if (!formData) {
     return Response.json({ error: "Expected multipart/form-data with an audio file" }, { status: 400 });
   }
 
@@ -84,9 +125,8 @@ export async function POST(req: Request) {
   upstream.append("file", audio, `recitation.${ext}`);
   upstream.append("model", provider.model);
   upstream.append("language", "ar");
-  upstream.append("prompt", QURAN_STYLE_PROMPT);
   upstream.append("temperature", "0");
-  upstream.append("response_format", "json");
+  upstream.append("response_format", "verbose_json");
 
   try {
     const res = await fetch(provider.endpoint, {
@@ -95,7 +135,7 @@ export async function POST(req: Request) {
         Authorization: `Bearer ${provider.apiKey}`,
       },
       body: upstream,
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(12_000),
     });
 
     if (!res.ok) {
@@ -107,8 +147,8 @@ export async function POST(req: Request) {
       );
     }
 
-    const data = (await res.json()) as { text?: string };
-    const text = typeof data.text === "string" ? data.text.trim() : "";
+    const data = (await res.json()) as WhisperVerboseResponse;
+    const text = cleanWhisperText(data);
     return Response.json({ ok: true, text, provider: provider.name });
   } catch (err) {
     console.error("[/api/tasmee/transcribe]", err);

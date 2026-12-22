@@ -144,4 +144,34 @@ describe("tasmee recitation engine", () => {
       { verseKey: "1:2", ayahNumber: 2, wordCount: 4, mistakes: 0, hints: 1, grade: "GOOD" },
     ]);
   });
+
+  it("matches split STT tokens and ignores chunk-overlap echoes", () => {
+    const ayahs = [
+      makeAyah("2:2", 2, ["ذَٰلِكَ", "ٱلْكِتَـٰبُ", "لَا", "رَيْبَ", "فِيهِ"]),
+    ];
+    const words = buildTasmeeWords(ayahs);
+    let state = createTasmeeState(words.length);
+
+    state = applySpokenTokens(words, state, tokenizeTranscript("ذلك الكتاب"), { allowStop: true });
+    expect(state.cursor).toBe(2);
+
+    // Chunk overlap repeats the last 2 words before continuing — should not trigger a mistake
+    state = applySpokenTokens(words, state, tokenizeTranscript("ذلك الكتاب لا ريب"), {
+      allowStop: true,
+    });
+    expect(state.cursor).toBe(4);
+    expect(state.lastMismatch).toBeNull();
+    expect(state.mistakesByVerse["2:2"]).toBeUndefined();
+
+    // Split conjunction token: "و" + "الله" matches "وَاللَّهُ"
+    const conjWords = buildTasmeeWords([makeAyah("2:255", 255, ["وَاللَّهُ", "عَلِيمٌ"])]);
+    const conjState = applySpokenTokens(
+      conjWords,
+      createTasmeeState(conjWords.length),
+      tokenizeTranscript("و الله عليم"),
+      { allowStop: true }
+    );
+    expect(conjState.cursor).toBe(2);
+    expect(conjState.lastMismatch).toBeNull();
+  });
 });

@@ -75,4 +75,32 @@ describe("/api/tasmee/transcribe", () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(mockFetch.mock.calls[0][0]).toBe("https://api.groq.com/openai/v1/audio/transcriptions");
   });
+
+  it("POST drops high no_speech_prob breath segments to prevent false mistakes", async () => {
+    process.env.GROQ_API_KEY = "gsk_test_123";
+    (getSessionUser as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "u1" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            text: "شكرا للمشاهدة",
+            segments: [{ text: "شكرا للمشاهدة", no_speech_prob: 0.92 }],
+          }),
+          { status: 200 }
+        )
+      )
+    );
+
+    const form = new FormData();
+    form.append("audio", new Blob(["breath"], { type: "audio/webm" }), "clip.webm");
+    const req = new Request("http://localhost/api/tasmee/transcribe", {
+      method: "POST",
+      body: form,
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, text: "", provider: "groq" });
+  });
 });

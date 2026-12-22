@@ -206,8 +206,9 @@ export function applySpokenTokens(
   const mistakesByVerse = { ...state.mistakesByVerse };
   let lastMismatch = state.lastMismatch;
 
-  for (const token of tokens) {
+  for (let t = 0; t < tokens.length; t++) {
     if (cursor >= words.length) break;
+    const token = tokens[t];
     const expected = words[cursor];
 
     // 1. Direct match on the expected word
@@ -218,10 +219,10 @@ export function applySpokenTokens(
       continue;
     }
 
-    // 2. Check compound match: user's STT joined two adjacent words ("ياايها" or "بسمالله")
+    // 2. Compound spoken token: STT joined two adjacent expected words ("ياايها", "بسمالله")
     if (cursor + 1 < words.length) {
-      const joined = expected.normalized + words[cursor + 1].normalized;
-      if (wordsMatch(token, joined)) {
+      const joinedExpected = expected.normalized + words[cursor + 1].normalized;
+      if (wordsMatch(token, joinedExpected)) {
         if (statuses[cursor] === "hidden") statuses[cursor] = "matched";
         if (statuses[cursor + 1] === "hidden") statuses[cursor + 1] = "matched";
         cursor += 2;
@@ -230,7 +231,19 @@ export function applySpokenTokens(
       }
     }
 
-    // 3. Lookahead: did the user skip 1..lookahead words and say a following word?
+    // 3. Split spoken tokens: STT split one expected word into two ("و" + "الله" -> "والله")
+    if (t + 1 < tokens.length) {
+      const joinedSpoken = token + tokens[t + 1];
+      if (wordsMatch(joinedSpoken, expected.normalized)) {
+        if (statuses[cursor] === "hidden") statuses[cursor] = "matched";
+        cursor += 1;
+        t += 1;
+        lastMismatch = null;
+        continue;
+      }
+    }
+
+    // 4. Lookahead: did the user skip 1..lookahead words and say a following word?
     let skippedTo = -1;
     for (let offset = 1; offset <= lookahead && cursor + offset < words.length; offset++) {
       if (wordsMatch(token, words[cursor + offset].normalized)) {
@@ -241,7 +254,7 @@ export function applySpokenTokens(
 
     if (skippedTo !== -1) {
       if (opts.allowStop) {
-        // Flag the first skipped word as missed, advance past the matched word
+        // Flag the skipped word(s) as missed, advance past the matched word
         for (let i = cursor; i < skippedTo; i++) {
           if (statuses[i] === "hidden") statuses[i] = "missed";
           const vk = words[i].verseKey;
@@ -259,10 +272,14 @@ export function applySpokenTokens(
       continue;
     }
 
-    // 4. Unmatched word — only stop/penalize on finalized segments
+    // 5. Unmatched word — only stop/penalize on finalized segments
     if (opts.allowStop) {
-      // Ignore immediate echo of the word we JUST matched (common when reciter pauses & repeats)
-      if (cursor > 0 && wordsMatch(token, words[cursor - 1].normalized)) {
+      // Ignore immediate echo of the last 1–2 matched words (common with chunk overlap
+      // or when a reciter pauses and repeats the previous word to regain flow)
+      if (
+        (cursor > 0 && wordsMatch(token, words[cursor - 1].normalized)) ||
+        (cursor > 1 && wordsMatch(token, words[cursor - 2].normalized))
+      ) {
         continue;
       }
       const vk = expected.verseKey;

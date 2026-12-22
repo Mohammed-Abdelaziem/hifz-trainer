@@ -188,7 +188,7 @@ export function TasmeeModal({
   });
 
   const { stop: stopBrowser, start: startBrowser } = browserSpeech;
-  const { stop: stopWhisper, start: startWhisper } = whisperSpeech;
+  const { stop: stopWhisper, start: startWhisper, flushNow: flushWhisper } = whisperSpeech;
 
   useEffect(() => {
     startWhisperRef.current = () => {
@@ -265,17 +265,27 @@ export function TasmeeModal({
     fallbackNotice,
   ]);
 
-  // Close on Escape
+  // Close on Escape; Spacebar flushes the active Whisper chunk immediately
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         stopMic();
         onClose();
+        return;
+      }
+      if (
+        e.code === "Space" &&
+        activeEngine === "whisper" &&
+        isListening &&
+        !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
+      ) {
+        e.preventDefault();
+        flushWhisper();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, stopMic]);
+  }, [onClose, stopMic, activeEngine, isListening, flushWhisper]);
 
   const applyRange = (nextFrom: number, nextTo: number) => {
     const clampedFrom = Math.max(minAyah, Math.min(maxAyah, nextFrom));
@@ -669,10 +679,20 @@ export function TasmeeModal({
               <span
                 dir="rtl"
                 lang="ar"
-                className="truncate font-quran text-base text-stone-700 dark:text-stone-200"
+                className="min-w-0 flex-1 truncate text-right font-quran text-base text-stone-700 dark:text-stone-200"
               >
                 {interimText || lastHeard || "Start reciting aloud…"}
               </span>
+              {activeEngine === "whisper" && isListening && (
+                <button
+                  type="button"
+                  onClick={flushWhisper}
+                  title="Check what you just recited immediately (Spacebar)"
+                  className="shrink-0 cursor-pointer rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                >
+                  Check now
+                </button>
+              )}
             </div>
           )}
 

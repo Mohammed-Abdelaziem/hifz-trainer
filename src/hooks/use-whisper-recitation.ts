@@ -5,13 +5,14 @@ import { tokenizeTranscript } from "@/lib/tasmee";
 
 const emptySubscribe = () => () => {};
 
-const SPEECH_RMS_THRESHOLD = 0.012;
+const SPEECH_RMS_THRESHOLD = 0.011;
 const DIP_RMS_THRESHOLD = 0.022;
-const SILENCE_FLUSH_MS = 450;
-const SOFT_SEGMENT_MS = 1800;
-const MAX_SEGMENT_MS = 2800;
-const MIN_BLOB_BYTES = 500;
-const VOICE_BITRATE_BPS = 24_000;
+const SILENCE_FLUSH_MS = 350;
+const SOFT_SEGMENT_MS = 1400;
+const MAX_SEGMENT_MS = 2400;
+const DIP_MIN_MS = 100;
+const MIN_BLOB_BYTES = 450;
+const VOICE_BITRATE_BPS = 16_000;
 
 function supportsMediaRecorder(): boolean {
   return (
@@ -43,10 +44,16 @@ interface UseWhisperRecitationOptions {
 }
 
 /**
- * Universal voice recitation hook using standard MediaRecorder + Web Audio
- * Voice Activity Detection (VAD) + POST /api/tasmee/transcribe (Groq/OpenAI
- * Whisper). Works in every browser (Brave, Firefox, Safari, Chrome, Edge,
- * mobile) without depending on Google's Web Speech API.
+ * Low-latency, universal voice recitation hook using standard MediaRecorder +
+ * Web Audio VAD + POST /api/tasmee/transcribe (Groq/OpenAI Whisper).
+ *
+ * Key optimizations:
+ *  - Zero-gap handoff: starts the next MediaRecorder BEFORE stopping the old
+ *    one so no syllables are dropped between chunks.
+ *  - 16 kbps Opus (~4 KB per 2s clip) for minimal upload latency.
+ *  - Sequence-numbered commit queue so parallel uploads always apply tokens in
+ *    exact spoken order (never causing out-of-order false mistakes).
+ *  - Manual `flushNow()` for instant check on Spacebar / button tap.
  */
 export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOptions) {
   const isSupported = useSyncExternalStore(emptySubscribe, supportsMediaRecorder, () => false);
@@ -62,47 +69,84 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
   }, [onFinalTokens]);
 
   const activeRef = useRef(false);
+  const sessionIdRef = useRef(0);
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number | null>(null);
   const pendingUploadsRef = useRef(0);
+  const rotateSegmentRef = useRef<(() => void) | null>(null);
 
-  const uploadClip = useCallback(async (blob: Blob) => {
-    if (blob.size < MIN_BLOB_BYTES) return;
-    pendingUploadsRef.current += 1;
-    setIsTranscribing(true);
-    try {
-      const form = new FormData();
-      form.append("audio", blob, "recitation.webm");
-      const res = await fetch("/api/tasmee/transcribe", {
-        method: "POST",
-        body: form,
-      });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        setError(body?.error ?? `Transcription failed (${res.status})`);
-        return;
-      }
-      const data = (await res.json()) as { text?: string };
-      const raw = (data.text ?? "").trim();
-      if (!raw) return;
-      const tokens = tokenizeTranscript(raw);
-      if (tokens.length > 0) {
-        onFinalRef.current(tokens, raw);
-      }
-    } catch {
-      setError("Could not reach transcription service — check your connection.");
-    } finally {
-      pendingUploadsRef.current = Math.max(0, pendingUploadsRef.current - 1);
-      if (pendingUploadsRef.current === 0) {
-        setIsTranscribing(false);
+  // Ordered commit queue for concurrent chunk uploads
+  const nextSeqRef = useRef(0);
+  const nextCommitSeqRef = useRef(0);
+  const resolvedQueueRef = useRef(new Map<number, { tokens: string[]; raw: string } | null>());
+
+  const drainOrderedQueue = useCallback(() => {
+    while (resolvedQueueRef.current.has(nextCommitSeqRef.current)) {
+      const seq = nextCommitSeqRef.current;
+      const entry = resolvedQueueRef.current.get(seq);
+      resolvedQueueRef.current.delete(seq);
+      nextCommitSeqRef.current += 1;
+      if (entry && entry.tokens.length > 0) {
+        onFinalRef.current(entry.tokens, entry.raw);
       }
     }
   }, []);
 
+  const uploadClip = useCallback(
+    async (blob: Blob, seq: number, sessionId: number) => {
+      if (blob.size < MIN_BLOB_BYTES) {
+        resolvedQueueRef.current.set(seq, null);
+        drainOrderedQueue();
+        return;
+      }
+      pendingUploadsRef.current += 1;
+      setIsTranscribing(true);
+      try {
+        const form = new FormData();
+        form.append("audio", blob, "recitation.webm");
+        const res = await fetch("/api/tasmee/transcribe", {
+          method: "POST",
+          body: form,
+        });
+        if (sessionId !== sessionIdRef.current) return;
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as { error?: string } | null;
+          setError(body?.error ?? `Transcription failed (${res.status})`);
+          resolvedQueueRef.current.set(seq, null);
+          drainOrderedQueue();
+          return;
+        }
+        const data = (await res.json()) as { text?: string };
+        if (sessionId !== sessionIdRef.current) return;
+        const raw = (data.text ?? "").trim();
+        const tokens = raw ? tokenizeTranscript(raw) : [];
+        resolvedQueueRef.current.set(seq, tokens.length > 0 ? { tokens, raw } : null);
+        drainOrderedQueue();
+      } catch {
+        if (sessionId === sessionIdRef.current) {
+          setError("Could not reach transcription service — check your connection.");
+          resolvedQueueRef.current.set(seq, null);
+          drainOrderedQueue();
+        }
+      } finally {
+        pendingUploadsRef.current = Math.max(0, pendingUploadsRef.current - 1);
+        if (pendingUploadsRef.current === 0) {
+          setIsTranscribing(false);
+        }
+      }
+    },
+    [drainOrderedQueue]
+  );
+
   const stop = useCallback(() => {
     activeRef.current = false;
+    sessionIdRef.current += 1;
+    rotateSegmentRef.current = null;
+    resolvedQueueRef.current.clear();
+    nextSeqRef.current = 0;
+    nextCommitSeqRef.current = 0;
     setIsListening(false);
     setIsSpeaking(false);
     if (rafRef.current !== null) {
@@ -130,6 +174,10 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
     }
   }, []);
 
+  const flushNow = useCallback(() => {
+    rotateSegmentRef.current?.();
+  }, []);
+
   const start = useCallback(async () => {
     if (!supportsMediaRecorder()) {
       setError("Microphone recording is not supported in this browser.");
@@ -146,6 +194,7 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
       return;
     }
 
+    const sessionId = sessionIdRef.current;
     activeRef.current = true;
     streamRef.current = stream;
     setIsListening(true);
@@ -155,7 +204,6 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
     let lastVoiceAt = 0;
     let heardSpeech = false;
 
-    // Set up Web Audio analyser for silence-based phrase splitting
     const AudioCtx =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -175,8 +223,8 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
       }
     }
 
-    const startSegment = () => {
-      if (!activeRef.current || !streamRef.current) return;
+    const createRecorder = (): MediaRecorder | null => {
+      if (!activeRef.current || !streamRef.current) return null;
       const chunks: Blob[] = [];
       let rec: MediaRecorder;
       try {
@@ -189,32 +237,62 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
       } catch {
         rec = new MediaRecorder(streamRef.current);
       }
-      recorderRef.current = rec;
-      segmentStartedAt = Date.now();
-      heardSpeech = false;
-      lastVoiceAt = 0;
+
+      // Captured per-recorder so the handoff knows whether THIS segment had speech
+      let segmentHadSpeech = false;
+      const markSpeech = () => {
+        segmentHadSpeech = true;
+      };
+      (rec as MediaRecorder & { _markSpeech?: () => void })._markSpeech = markSpeech;
 
       rec.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) chunks.push(e.data);
       };
 
       rec.onstop = () => {
-        const shouldUpload = heardSpeech && chunks.length > 0;
-        const blob = shouldUpload
-          ? new Blob(chunks, { type: rec.mimeType || mimeType || "audio/webm" })
-          : null;
-        if (activeRef.current) {
-          startSegment();
-        }
-        if (blob) {
-          void uploadClip(blob);
+        if (sessionId !== sessionIdRef.current) return;
+        if (segmentHadSpeech && chunks.length > 0) {
+          const blob = new Blob(chunks, { type: rec.mimeType || mimeType || "audio/webm" });
+          const seq = nextSeqRef.current++;
+          void uploadClip(blob, seq, sessionId);
         }
       };
 
-      rec.start();
+      return rec;
     };
 
-    startSegment();
+    /**
+     * Zero-gap rotation: starts the replacement MediaRecorder BEFORE stopping
+     * the outgoing one so zero audio is lost across segment boundaries.
+     */
+    const rotateSegment = () => {
+      if (!activeRef.current) return;
+      const outgoing = recorderRef.current;
+      const incoming = createRecorder();
+      if (incoming) {
+        recorderRef.current = incoming;
+        segmentStartedAt = Date.now();
+        heardSpeech = false;
+        lastVoiceAt = 0;
+        incoming.start();
+      }
+      if (outgoing && outgoing.state === "recording") {
+        try {
+          outgoing.stop();
+        } catch {
+          // Already stopped
+        }
+      }
+    };
+
+    rotateSegmentRef.current = rotateSegment;
+
+    const first = createRecorder();
+    if (first) {
+      recorderRef.current = first;
+      segmentStartedAt = Date.now();
+      first.start();
+    }
 
     let lastSpeakingState = false;
     let lastDipAt = 0;
@@ -222,7 +300,6 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
     const tick = () => {
       if (!activeRef.current) return;
       const now = Date.now();
-      let rms = 0;
 
       if (analyser && samples) {
         analyser.getFloatTimeDomainData(samples);
@@ -230,11 +307,12 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
         for (let i = 0; i < samples.length; i++) {
           sumSq += samples[i] * samples[i];
         }
-        rms = Math.sqrt(sumSq / samples.length);
+        const rms = Math.sqrt(sumSq / samples.length);
         const speakingNow = rms >= SPEECH_RMS_THRESHOLD;
         if (speakingNow) {
           heardSpeech = true;
           lastVoiceAt = now;
+          (recorderRef.current as (MediaRecorder & { _markSpeech?: () => void }) | null)?._markSpeech?.();
         }
         if (rms < DIP_RMS_THRESHOLD) {
           if (lastDipAt === 0) lastDipAt = now;
@@ -246,23 +324,20 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
           setIsSpeaking(speakingNow);
         }
       } else {
-        // Without analyser, flush on fixed intervals assuming speech
         heardSpeech = true;
+        (recorderRef.current as (MediaRecorder & { _markSpeech?: () => void }) | null)?._markSpeech?.();
       }
 
       const elapsed = now - segmentStartedAt;
       const silentFor = lastVoiceAt > 0 ? now - lastVoiceAt : 0;
-      const briefDip = lastDipAt > 0 && now - lastDipAt >= 140;
+      const briefDip = lastDipAt > 0 && now - lastDipAt >= DIP_MIN_MS;
       const shouldFlush =
         (heardSpeech && lastVoiceAt > 0 && silentFor >= SILENCE_FLUSH_MS) ||
         (heardSpeech && elapsed >= SOFT_SEGMENT_MS && briefDip) ||
         (heardSpeech && elapsed >= MAX_SEGMENT_MS);
 
-      if (shouldFlush && recorderRef.current && recorderRef.current.state === "recording") {
-        recorderRef.current.stop();
-      } else if (!heardSpeech && elapsed >= MAX_SEGMENT_MS && recorderRef.current?.state === "recording") {
-        // Reset silent segment so buffer never grows unbounded
-        recorderRef.current.stop();
+      if (shouldFlush || (!heardSpeech && elapsed >= MAX_SEGMENT_MS)) {
+        rotateSegment();
       }
 
       rafRef.current = requestAnimationFrame(tick);
@@ -285,5 +360,6 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
     error,
     start,
     stop,
+    flushNow,
   };
 }
