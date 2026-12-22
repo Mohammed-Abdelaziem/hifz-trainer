@@ -200,6 +200,7 @@ export function TasmeeModal({
     activeEngine === "whisper" ? whisperSpeech.isSupported : browserSpeech.isSupported;
   const isListening = browserSpeech.isListening || whisperSpeech.isListening;
   const isTranscribing = activeEngine === "whisper" && whisperSpeech.isTranscribing;
+  const isSpeaking = activeEngine === "whisper" && whisperSpeech.isSpeaking;
   const interimText = activeEngine === "browser" ? browserSpeech.interimText : "";
   const speechError =
     activeEngine === "whisper" ? whisperSpeech.error : browserSpeech.error;
@@ -234,16 +235,35 @@ export function TasmeeModal({
     };
   }, []);
 
-  // Teacher hesitation prompt: if listening and cursor stalls for HESITATION_MS, show a nudge
+  // Teacher hesitation prompt: if listening and silent/stalled for HESITATION_MS, show a nudge
   useEffect(() => {
-    if (!isListening || !autoPrompt || isComplete || state.lastMismatch) {
+    if (
+      !isListening ||
+      !autoPrompt ||
+      isComplete ||
+      state.lastMismatch ||
+      isSpeaking ||
+      isTranscribing ||
+      speechError ||
+      fallbackNotice
+    ) {
       return;
     }
     const timer = setTimeout(() => {
       setHesitationPrompt(true);
     }, HESITATION_MS);
     return () => clearTimeout(timer);
-  }, [isListening, autoPrompt, isComplete, state.cursor, state.lastMismatch]);
+  }, [
+    isListening,
+    autoPrompt,
+    isComplete,
+    state.cursor,
+    state.lastMismatch,
+    isSpeaking,
+    isTranscribing,
+    speechError,
+    fallbackNotice,
+  ]);
 
   // Close on Escape
   useEffect(() => {
@@ -571,7 +591,12 @@ export function TasmeeModal({
           )}
 
           {/* Teacher Hesitation Nudge */}
-          {hesitationPrompt && currentWord && !state.lastMismatch && !isComplete && (
+          {hesitationPrompt &&
+            currentWord &&
+            !state.lastMismatch &&
+            !isComplete &&
+            !speechError &&
+            !fallbackNotice && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/35 dark:text-amber-200">
               <span>
                 Stuck? Next word starts with:{" "}
@@ -627,14 +652,19 @@ export function TasmeeModal({
           {/* Live Transcript Bar */}
           {(isListening || isTranscribing || lastHeard) && !isComplete && (
             <div className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs dark:border-stone-800 dark:bg-stone-900">
-              <span className="shrink-0 text-[11px] font-medium text-stone-400">
+              <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-stone-500 dark:text-stone-400">
+                {isSpeaking && (
+                  <span className="h-2 w-2 animate-ping rounded-full bg-emerald-500" />
+                )}
                 {isTranscribing
                   ? "Checking…"
-                  : isListening
-                    ? activeEngine === "whisper"
-                      ? "Listening (AI Whisper)…"
-                      : "Listening…"
-                    : "Last heard:"}
+                  : isSpeaking
+                    ? "Hearing you…"
+                    : isListening
+                      ? activeEngine === "whisper"
+                        ? "Listening (AI Whisper)…"
+                        : "Listening…"
+                      : "Last heard:"}
               </span>
               <span
                 dir="rtl"

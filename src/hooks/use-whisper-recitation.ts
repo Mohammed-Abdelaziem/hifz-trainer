@@ -5,10 +5,13 @@ import { tokenizeTranscript } from "@/lib/tasmee";
 
 const emptySubscribe = () => () => {};
 
-const SPEECH_RMS_THRESHOLD = 0.015;
-const SILENCE_FLUSH_MS = 950;
-const MAX_SEGMENT_MS = 5500;
-const MIN_BLOB_BYTES = 1200;
+const SPEECH_RMS_THRESHOLD = 0.012;
+const DIP_RMS_THRESHOLD = 0.022;
+const SILENCE_FLUSH_MS = 450;
+const SOFT_SEGMENT_MS = 1800;
+const MAX_SEGMENT_MS = 2800;
+const MIN_BLOB_BYTES = 500;
+const VOICE_BITRATE_BPS = 24_000;
 
 function supportsMediaRecorder(): boolean {
   return (
@@ -50,6 +53,7 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
 
   const [isListening, setIsListening] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const onFinalRef = useRef(onFinalTokens);
@@ -100,6 +104,7 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
   const stop = useCallback(() => {
     activeRef.current = false;
     setIsListening(false);
+    setIsSpeaking(false);
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -176,8 +181,11 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
       let rec: MediaRecorder;
       try {
         rec = mimeType
-          ? new MediaRecorder(streamRef.current, { mimeType })
-          : new MediaRecorder(streamRef.current);
+          ? new MediaRecorder(streamRef.current, {
+              mimeType,
+              audioBitsPerSecond: VOICE_BITRATE_BPS,
+            })
+          : new MediaRecorder(streamRef.current, { audioBitsPerSecond: VOICE_BITRATE_BPS });
       } catch {
         rec = new MediaRecorder(streamRef.current);
       }
@@ -208,9 +216,13 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
 
     startSegment();
 
+    let lastSpeakingState = false;
+    let lastDipAt = 0;
+
     const tick = () => {
       if (!activeRef.current) return;
       const now = Date.now();
+      let rms = 0;
 
       if (analyser && samples) {
         analyser.getFloatTimeDomainData(samples);
@@ -218,10 +230,20 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
         for (let i = 0; i < samples.length; i++) {
           sumSq += samples[i] * samples[i];
         }
-        const rms = Math.sqrt(sumSq / samples.length);
-        if (rms >= SPEECH_RMS_THRESHOLD) {
+        rms = Math.sqrt(sumSq / samples.length);
+        const speakingNow = rms >= SPEECH_RMS_THRESHOLD;
+        if (speakingNow) {
           heardSpeech = true;
           lastVoiceAt = now;
+        }
+        if (rms < DIP_RMS_THRESHOLD) {
+          if (lastDipAt === 0) lastDipAt = now;
+        } else {
+          lastDipAt = 0;
+        }
+        if (speakingNow !== lastSpeakingState) {
+          lastSpeakingState = speakingNow;
+          setIsSpeaking(speakingNow);
         }
       } else {
         // Without analyser, flush on fixed intervals assuming speech
@@ -230,8 +252,10 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
 
       const elapsed = now - segmentStartedAt;
       const silentFor = lastVoiceAt > 0 ? now - lastVoiceAt : 0;
+      const briefDip = lastDipAt > 0 && now - lastDipAt >= 140;
       const shouldFlush =
         (heardSpeech && lastVoiceAt > 0 && silentFor >= SILENCE_FLUSH_MS) ||
+        (heardSpeech && elapsed >= SOFT_SEGMENT_MS && briefDip) ||
         (heardSpeech && elapsed >= MAX_SEGMENT_MS);
 
       if (shouldFlush && recorderRef.current && recorderRef.current.state === "recording") {
@@ -257,6 +281,7 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
     isSupported,
     isListening,
     isTranscribing,
+    isSpeaking,
     error,
     start,
     stop,
