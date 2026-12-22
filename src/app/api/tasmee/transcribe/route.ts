@@ -70,7 +70,7 @@ export async function POST(req: Request) {
   }
 
   const audio = formData.get("audio");
-  if (!(audio instanceof Blob) || audio.size === 0) {
+  if (!audio || typeof audio === "string" || typeof audio.size !== "number" || audio.size === 0) {
     return Response.json({ error: "Missing or empty audio clip" }, { status: 400 });
   }
   if (audio.size > MAX_AUDIO_BYTES) {
