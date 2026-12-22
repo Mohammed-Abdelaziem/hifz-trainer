@@ -91,12 +91,16 @@ interface UseSpeechRecitationOptions {
   lang?: string;
   onFinalTokens: (tokens: string[], raw: string) => void;
   onInterimTokens: (tokens: string[], raw: string) => void;
+  onNetworkBlocked?: () => void;
 }
+
+const MAX_NETWORK_RETRIES = 2;
 
 export function useSpeechRecitation({
   lang = "ar-SA",
   onFinalTokens,
   onInterimTokens,
+  onNetworkBlocked,
 }: UseSpeechRecitationOptions) {
   const isSupported = useSyncExternalStore(
     emptySubscribe,
@@ -110,16 +114,25 @@ export function useSpeechRecitation({
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const wantListeningRef = useRef(false);
+  const networkRetriesRef = useRef(0);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onFinalRef = useRef(onFinalTokens);
   const onInterimRef = useRef(onInterimTokens);
+  const onNetworkBlockedRef = useRef(onNetworkBlocked);
 
   useEffect(() => {
     onFinalRef.current = onFinalTokens;
     onInterimRef.current = onInterimTokens;
-  }, [onFinalTokens, onInterimTokens]);
+    onNetworkBlockedRef.current = onNetworkBlocked;
+  }, [onFinalTokens, onInterimTokens, onNetworkBlocked]);
 
   const stop = useCallback(() => {
     wantListeningRef.current = false;
+    networkRetriesRef.current = 0;
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
     setIsListening(false);
     setInterimText("");
     const rec = recognitionRef.current;
@@ -139,13 +152,14 @@ export function useSpeechRecitation({
   const start = useCallback(() => {
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) {
-      setError("Speech recognition is not supported in this browser. Try Chrome or Edge.");
+      setError("Browser Speech API is not supported here. Use AI Whisper mode or Chrome/Edge.");
       return;
     }
 
     stop();
     setError(null);
     wantListeningRef.current = true;
+    networkRetriesRef.current = 0;
 
     const rec = new Ctor();
     rec.lang = lang;
@@ -154,6 +168,7 @@ export function useSpeechRecitation({
     rec.maxAlternatives = 1;
 
     rec.onresult = (event) => {
+      networkRetriesRef.current = 0;
       let interimRaw = "";
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
@@ -189,9 +204,20 @@ export function useSpeechRecitation({
         return;
       }
       if (event.error === "network") {
-        setError("Speech recognition requires an internet connection in this browser.");
+        // Retry transient Chrome/Edge network hiccups before failing over
+        if (networkRetriesRef.current < MAX_NETWORK_RETRIES && wantListeningRef.current) {
+          networkRetriesRef.current += 1;
+          return;
+        }
         wantListeningRef.current = false;
         setIsListening(false);
+        if (onNetworkBlockedRef.current) {
+          onNetworkBlockedRef.current();
+          return;
+        }
+        setError(
+          "Your browser blocked Google's Speech API (common in Brave, Opera, or with privacy shields/VPN). Switch to AI Whisper mode or use Chrome/Edge."
+        );
         return;
       }
       setError(`Voice recognition error: ${event.error}`);
@@ -202,13 +228,17 @@ export function useSpeechRecitation({
         setIsListening(false);
         return;
       }
-      // Browser stopped after a natural pause — resume seamlessly
-      try {
-        rec.start();
-      } catch {
-        wantListeningRef.current = false;
-        setIsListening(false);
-      }
+      // Browser stopped after a pause or transient network hiccup — resume
+      const delay = networkRetriesRef.current > 0 ? 600 : 0;
+      retryTimerRef.current = setTimeout(() => {
+        if (!wantListeningRef.current) return;
+        try {
+          rec.start();
+        } catch {
+          wantListeningRef.current = false;
+          setIsListening(false);
+        }
+      }, delay);
     };
 
     recognitionRef.current = rec;
@@ -225,6 +255,10 @@ export function useSpeechRecitation({
   useEffect(() => {
     return () => {
       wantListeningRef.current = false;
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
       const rec = recognitionRef.current;
       recognitionRef.current = null;
       if (rec) {

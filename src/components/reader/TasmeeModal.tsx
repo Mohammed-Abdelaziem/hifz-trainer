@@ -24,6 +24,7 @@ import {
 } from "@/lib/tasmee";
 import { firstPrompt } from "@/lib/recall";
 import { playCorrectionChime, useSpeechRecitation } from "@/hooks/use-speech-recitation";
+import { useWhisperRecitation } from "@/hooks/use-whisper-recitation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -74,6 +75,34 @@ export function TasmeeModal({
   const [hesitationPrompt, setHesitationPrompt] = useState(false);
   const [lastHeard, setLastHeard] = useState("");
   const [saving, setSaving] = useState(false);
+  const [whisperConfigured, setWhisperConfigured] = useState(false);
+  const [enginePref, setEnginePref] = useState<"auto" | "whisper" | "browser">("auto");
+  const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/tasmee/transcribe")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { configured?: boolean } | null) => {
+        if (!cancelled && data?.configured) {
+          setWhisperConfigured(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const canUseWhisper = whisperConfigured && !isGuest;
+  const activeEngine: "whisper" | "browser" =
+    enginePref === "whisper" && canUseWhisper
+      ? "whisper"
+      : enginePref === "browser"
+        ? "browser"
+        : canUseWhisper
+          ? "whisper"
+          : "browser";
 
   const selectedAyahs = useMemo(
     () => ayahs.filter((a) => a.ayah_number >= fromAyah && a.ayah_number <= toAyah),
@@ -129,18 +158,67 @@ export function TasmeeModal({
     [words]
   );
 
-  const {
-    isSupported,
-    isListening,
-    interimText,
-    error: speechError,
-    start: startMic,
-    stop: stopMic,
-  } = useSpeechRecitation({
+  const startWhisperRef = useRef<() => void>(() => {});
+  const canUseWhisperRef = useRef(canUseWhisper);
+  useEffect(() => {
+    canUseWhisperRef.current = canUseWhisper;
+  }, [canUseWhisper]);
+
+  const handleBrowserNetworkBlocked = useCallback(() => {
+    if (canUseWhisperRef.current) {
+      setEnginePref("whisper");
+      setFallbackNotice("Browser speech was blocked — switched automatically to AI Whisper.");
+      queueMicrotask(() => startWhisperRef.current());
+    } else {
+      setFallbackNotice(
+        "Your browser blocked Google's built-in Speech API (common in Brave, Opera, or with privacy shields/VPN). Use Chrome/Edge, or add a free GROQ_API_KEY in Vercel for universal AI Whisper mode."
+      );
+    }
+  }, []);
+
+  const browserSpeech = useSpeechRecitation({
     lang: "ar-SA",
     onFinalTokens: handleFinalTokens,
     onInterimTokens: handleInterimTokens,
+    onNetworkBlocked: handleBrowserNetworkBlocked,
   });
+
+  const whisperSpeech = useWhisperRecitation({
+    onFinalTokens: handleFinalTokens,
+  });
+
+  const { stop: stopBrowser, start: startBrowser } = browserSpeech;
+  const { stop: stopWhisper, start: startWhisper } = whisperSpeech;
+
+  useEffect(() => {
+    startWhisperRef.current = () => {
+      void startWhisper();
+    };
+  }, [startWhisper]);
+
+  const isSupported =
+    activeEngine === "whisper" ? whisperSpeech.isSupported : browserSpeech.isSupported;
+  const isListening = browserSpeech.isListening || whisperSpeech.isListening;
+  const isTranscribing = activeEngine === "whisper" && whisperSpeech.isTranscribing;
+  const interimText = activeEngine === "browser" ? browserSpeech.interimText : "";
+  const speechError =
+    activeEngine === "whisper" ? whisperSpeech.error : browserSpeech.error;
+
+  const stopMic = useCallback(() => {
+    stopBrowser();
+    stopWhisper();
+  }, [stopBrowser, stopWhisper]);
+
+  const startMic = useCallback(() => {
+    setFallbackNotice(null);
+    if (activeEngine === "whisper") {
+      stopBrowser();
+      void startWhisper();
+    } else {
+      stopWhisper();
+      startBrowser();
+    }
+  }, [activeEngine, stopBrowser, startBrowser, stopWhisper, startWhisper]);
 
   useEffect(() => {
     stopMicRef.current = stopMic;
@@ -357,7 +435,47 @@ export function TasmeeModal({
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {canUseWhisper && (
+              <div
+                className="inline-flex rounded-md border border-stone-200 bg-white p-0.5 text-[11px] dark:border-stone-700 dark:bg-stone-900"
+                role="group"
+                aria-label="Voice engine"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopMic();
+                    setEnginePref("whisper");
+                    setFallbackNotice(null);
+                  }}
+                  className={cn(
+                    "cursor-pointer rounded px-2 py-0.5 font-medium transition-colors",
+                    activeEngine === "whisper"
+                      ? "bg-emerald-600 text-white"
+                      : "text-stone-500 hover:text-stone-800 dark:text-stone-400"
+                  )}
+                >
+                  AI Whisper
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopMic();
+                    setEnginePref("browser");
+                    setFallbackNotice(null);
+                  }}
+                  className={cn(
+                    "cursor-pointer rounded px-2 py-0.5 font-medium transition-colors",
+                    activeEngine === "browser"
+                      ? "bg-stone-800 text-white dark:bg-stone-700"
+                      : "text-stone-500 hover:text-stone-800 dark:text-stone-400"
+                  )}
+                >
+                  Browser
+                </button>
+              </div>
+            )}
             <button
               type="button"
               onClick={() => setAutoPrompt((v) => !v)}
@@ -388,6 +506,12 @@ export function TasmeeModal({
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
               Live voice recognition requires Chrome, Edge, or Android Chrome. You can still step
               through words manually with the <strong>Prompt me</strong> button below.
+            </div>
+          )}
+
+          {fallbackNotice && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+              {fallbackNotice}
             </div>
           )}
 
@@ -501,10 +625,16 @@ export function TasmeeModal({
           </div>
 
           {/* Live Transcript Bar */}
-          {(isListening || lastHeard) && !isComplete && (
+          {(isListening || isTranscribing || lastHeard) && !isComplete && (
             <div className="flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs dark:border-stone-800 dark:bg-stone-900">
               <span className="shrink-0 text-[11px] font-medium text-stone-400">
-                {isListening ? "Listening…" : "Last heard:"}
+                {isTranscribing
+                  ? "Checking…"
+                  : isListening
+                    ? activeEngine === "whisper"
+                      ? "Listening (AI Whisper)…"
+                      : "Listening…"
+                    : "Last heard:"}
               </span>
               <span
                 dir="rtl"
