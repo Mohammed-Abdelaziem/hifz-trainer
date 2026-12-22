@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Sparkles, Star } from "lucide-react";
+import { Check, Mic, Sparkles, Star } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Ayah, SchedulerKind, SurahBundle } from "@/types/quran";
 import type { SurahProgress, SurahVerseState } from "@/types/srs";
@@ -30,6 +30,7 @@ import { BulkActionBar } from "./BulkActionBar";
 import { GradeNudge } from "./GradeNudge";
 import { QuizModal } from "./QuizModal";
 import { RecallDrillModal } from "./RecallDrillModal";
+import { TasmeeModal } from "./TasmeeModal";
 import { LiveWordsContext } from "./live-words-context";
 
 export function ReaderWorkspace({
@@ -78,6 +79,7 @@ export function ReaderWorkspace({
 
   const [quizAyahs, setQuizAyahs] = useState<Ayah[] | null>(null);
   const [drillOpen, setDrillOpen] = useState(false);
+  const [tasmeeOpen, setTasmeeOpen] = useState(false);
 
   useEffect(() => {
     if (bulkMode && layoutMode === "MUSHAF") setBulkMode(false);
@@ -228,7 +230,7 @@ export function ReaderWorkspace({
   });
 
   useReaderShortcuts({
-    disabled: quizAyahs !== null || drillOpen,
+    disabled: quizAyahs !== null || drillOpen || tasmeeOpen,
     onGrade: handleGrade,
     onKnown: handleKnown,
     onKnownSurah: handleKnownSurah,
@@ -263,6 +265,15 @@ export function ReaderWorkspace({
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <MaskingToolbar />
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTasmeeOpen(true)}
+                title="Recite from memory with live voice checking (Tasmee')"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50/70 px-3 py-1 text-xs font-medium text-emerald-800 transition-colors hover:bg-emerald-100 dark:border-emerald-700/70 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70"
+              >
+                <Mic className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                Recite (Tasmee&apos;)
+              </button>
               <button
                 type="button"
                 onClick={() => setDrillOpen(true)}
@@ -398,6 +409,18 @@ export function ReaderWorkspace({
             focusVerseKey={selected!.verse_key}
             isGuest={!!isGuest}
             onClose={() => setDrillOpen(false)}
+            onResult={flashFor}
+            onProgressChange={refreshProgress}
+          />
+        )}
+
+        {tasmeeOpen && (
+          <TasmeeModal
+            ayahs={surah.ayahs}
+            surahName={surah.name_simple}
+            focusVerseKey={selected!.verse_key}
+            isGuest={!!isGuest}
+            onClose={() => setTasmeeOpen(false)}
             onResult={flashFor}
             onProgressChange={refreshProgress}
           />

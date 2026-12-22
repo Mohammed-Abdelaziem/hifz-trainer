@@ -1,0 +1,152 @@
+import { describe, expect, it } from "vitest";
+import type { Ayah } from "@/types/quran";
+import {
+  applySpokenTokens,
+  buildTasmeeWords,
+  createTasmeeState,
+  gradeTasmeeSession,
+  normalizeRecitationWord,
+  revealHintWord,
+  tokenizeTranscript,
+  wordsMatch,
+} from "../tasmee";
+
+function makeAyah(verseKey: string, ayahNumber: number, words: string[]): Ayah {
+  return {
+    id: ayahNumber,
+    verse_key: verseKey,
+    surah_id: Number(verseKey.split(":")[0]),
+    ayah_number: ayahNumber,
+    page_number: 1,
+    text_uthmani: words.join(" "),
+    translation: "",
+    audio_url: "",
+    words: words.map((text, idx) => ({
+      id: `${verseKey}:${idx + 1}`,
+      position: idx + 1,
+      text_uthmani: text,
+      transliteration: "",
+      translation: "",
+      start_ms: 0,
+      end_ms: 0,
+    })),
+  };
+}
+
+describe("tasmee recitation engine", () => {
+  it("normalizes Uthmani orthography and diacritics to match spoken STT", () => {
+    expect(normalizeRecitationWord("ٱلرَّحْمَـٰنِ")).toBe("الرحمان");
+    expect(normalizeRecitationWord("الرحمن")).toBe("الرحمان");
+    expect(normalizeRecitationWord("ٱلْعَـٰلَمِينَ")).toBe("العالمين");
+    expect(normalizeRecitationWord("ٱلصَّلَوٰةَ")).toBe("الصلاه");
+    expect(wordsMatch("الرحمن", "ٱلرَّحْمَـٰنِ")).toBe(true);
+    expect(wordsMatch("العالمين", "ٱلْعَـٰلَمِينَ")).toBe(true);
+    expect(wordsMatch("الصلاة", "ٱلصَّلَوٰةَ")).toBe(true);
+  });
+
+  it("does not false-match distinct short Arabic particles", () => {
+    expect(wordsMatch("في", "من")).toBe(false);
+    expect(wordsMatch("لا", "ما")).toBe(false);
+    expect(wordsMatch("من", "من")).toBe(true);
+  });
+
+  it("advances word-by-word on correct recitation and clears mismatches", () => {
+    const ayahs = [
+      makeAyah("1:1", 1, ["بِسْمِ", "ٱللَّهِ", "ٱلرَّحْمَـٰنِ", "ٱلرَّحِيمِ"]),
+    ];
+    const words = buildTasmeeWords(ayahs);
+    let state = createTasmeeState(words.length);
+
+    state = applySpokenTokens(words, state, tokenizeTranscript("بسم الله"), { allowStop: true });
+    expect(state.cursor).toBe(2);
+    expect(state.statuses.slice(0, 2)).toEqual(["matched", "matched"]);
+    expect(state.lastMismatch).toBeNull();
+
+    state = applySpokenTokens(words, state, tokenizeTranscript("الرحمن الرحيم"), { allowStop: true });
+    expect(state.cursor).toBe(4);
+    expect(state.statuses).toEqual(["matched", "matched", "matched", "matched"]);
+  });
+
+  it("stops the reciter and records a mistake when a wrong word is spoken", () => {
+    const ayahs = [
+      makeAyah("1:2", 2, ["ٱلْحَمْدُ", "لِلَّهِ", "رَبِّ", "ٱلْعَـٰلَمِينَ"]),
+    ];
+    const words = buildTasmeeWords(ayahs);
+    let state = createTasmeeState(words.length);
+
+    state = applySpokenTokens(words, state, tokenizeTranscript("الحمد لله مالك"), {
+      allowStop: true,
+    });
+    expect(state.cursor).toBe(2);
+    expect(state.lastMismatch?.kind).toBe("wrong");
+    expect(state.lastMismatch?.expected.text).toBe("رَبِّ");
+    expect(state.mistakesByVerse["1:2"]).toBe(1);
+
+    // Repeating the right word clears the stop and continues
+    state = applySpokenTokens(words, state, tokenizeTranscript("رب العالمين"), {
+      allowStop: true,
+    });
+    expect(state.cursor).toBe(4);
+    expect(state.lastMismatch).toBeNull();
+  });
+
+  it("does not stop on interim transcripts, only reveals matches", () => {
+    const ayahs = [
+      makeAyah("1:2", 2, ["ٱلْحَمْدُ", "لِلَّهِ", "رَبِّ", "ٱلْعَـٰلَمِينَ"]),
+    ];
+    const words = buildTasmeeWords(ayahs);
+    const state = applySpokenTokens(
+      words,
+      createTasmeeState(words.length),
+      tokenizeTranscript("الحمد مالك"),
+      { allowStop: false }
+    );
+    expect(state.cursor).toBe(1);
+    expect(state.lastMismatch).toBeNull();
+    expect(state.mistakesByVerse["1:2"]).toBeUndefined();
+  });
+
+  it("detects skipped words via lookahead and flags them as missed", () => {
+    const ayahs = [
+      makeAyah("1:2", 2, ["ٱلْحَمْدُ", "لِلَّهِ", "رَبِّ", "ٱلْعَـٰلَمِينَ"]),
+    ];
+    const words = buildTasmeeWords(ayahs);
+    const state = applySpokenTokens(
+      words,
+      createTasmeeState(words.length),
+      tokenizeTranscript("الحمد رب"),
+      { allowStop: true }
+    );
+    expect(state.cursor).toBe(3);
+    expect(state.statuses[0]).toBe("matched");
+    expect(state.statuses[1]).toBe("missed");
+    expect(state.statuses[2]).toBe("matched");
+    expect(state.lastMismatch?.kind).toBe("skipped");
+    expect(state.lastMismatch?.expected.text).toBe("لِلَّهِ");
+  });
+
+  it("reveals hints and grades each ayah based on mistakes and hints", () => {
+    const ayahs = [
+      makeAyah("1:1", 1, ["بِسْمِ", "ٱللَّهِ", "ٱلرَّحْمَـٰنِ", "ٱلرَّحِيمِ"]),
+      makeAyah("1:2", 2, ["ٱلْحَمْدُ", "لِلَّهِ", "رَبِّ", "ٱلْعَـٰلَمِينَ"]),
+    ];
+    const words = buildTasmeeWords(ayahs);
+    let state = createTasmeeState(words.length);
+
+    // Perfect 1:1
+    state = applySpokenTokens(words, state, tokenizeTranscript("بسم الله الرحمن الرحيم"), {
+      allowStop: true,
+    });
+    // 1 hint on 1:2, rest perfect
+    state = revealHintWord(words, state);
+    state = applySpokenTokens(words, state, tokenizeTranscript("لله رب العالمين"), {
+      allowStop: true,
+    });
+
+    const grades = gradeTasmeeSession(words, state);
+    expect(grades).toEqual([
+      { verseKey: "1:1", ayahNumber: 1, wordCount: 4, mistakes: 0, hints: 0, grade: "EASY" },
+      { verseKey: "1:2", ayahNumber: 2, wordCount: 4, mistakes: 0, hints: 1, grade: "GOOD" },
+    ]);
+  });
+});
