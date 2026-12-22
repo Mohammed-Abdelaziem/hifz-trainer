@@ -95,25 +95,17 @@ export interface TasmeeWord {
 export function buildTasmeeWords(ayahs: Ayah[]): TasmeeWord[] {
   const out: TasmeeWord[] = [];
   for (const ayah of ayahs) {
-    const rawWords =
-      ayah.words.length > 0
-        ? ayah.words.map((w) => ({ text: w.text_uthmani, audioUrl: w.audio_url ?? null }))
-        : ayah.text_uthmani
-            .trim()
-            .split(/\s+/)
-            .map((t) => ({ text: t, audioUrl: null }));
-
-    for (const w of rawWords) {
-      if (NON_SPOKEN_MARKS.test(w.text)) continue;
-      const normalized = normalizeRecitationWord(w.text);
+    for (const w of ayah.words) {
+      if (NON_SPOKEN_MARKS.test(w.text_uthmani)) continue;
+      const normalized = normalizeRecitationWord(w.text_uthmani);
       if (!normalized) continue;
       out.push({
         index: out.length,
         verseKey: ayah.verse_key,
         ayahNumber: ayah.ayah_number,
-        text: w.text,
+        text: w.text_uthmani,
         normalized,
-        audioUrl: w.audioUrl,
+        audioUrl: w.audio_url ?? null,
       });
     }
   }

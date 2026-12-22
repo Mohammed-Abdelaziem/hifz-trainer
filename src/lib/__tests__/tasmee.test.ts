@@ -13,22 +13,17 @@ import {
 
 function makeAyah(verseKey: string, ayahNumber: number, words: string[]): Ayah {
   return {
-    id: ayahNumber,
     verse_key: verseKey,
-    surah_id: Number(verseKey.split(":")[0]),
     ayah_number: ayahNumber,
-    page_number: 1,
-    text_uthmani: words.join(" "),
     translation: "",
+    tafsir: "",
     audio_url: "",
+    timings: [],
     words: words.map((text, idx) => ({
       id: `${verseKey}:${idx + 1}`,
-      position: idx + 1,
       text_uthmani: text,
       transliteration: "",
       translation: "",
-      start_ms: 0,
-      end_ms: 0,
     })),
   };
 }
