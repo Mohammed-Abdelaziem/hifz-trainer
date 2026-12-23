@@ -206,8 +206,8 @@ export function wordsMatch(spokenRaw: string, expectedRaw: string): boolean {
   const maxLen = Math.max(spoken.length, expected.length);
   const dist = levenshtein(spoken, expected);
 
-  if (maxLen <= 2) return false;
-  if (maxLen <= 4) return dist <= 1;
+  if (maxLen <= 3) return false;
+  if (maxLen === 4) return dist <= 1;
   if (maxLen <= 7) return dist <= 2 && dist / maxLen <= 0.34;
   return dist / maxLen <= 0.28;
 }
@@ -266,20 +266,21 @@ export function applySpokenTokens(
     const token = tokens[t];
     const expected = words[cursor];
 
-    // 1. Direct match on the expected word
-    if (wordsMatch(token, expected.normalized)) {
-      if (statuses[cursor] === "hidden") statuses[cursor] = "matched";
-      cursor += 1;
-      lastMismatch = null;
-      continue;
-    }
-
-    // 1b. Huruf Muqatta'at ("الم" -> "ألف لام ميم", "يس" -> "يا سين", etc.)
+    // 1. Huruf Muqatta'at ("الم" -> "ألف لام ميم", "يس" -> "يا سين", etc.)
+    // Checked BEFORE fuzzy wordsMatch so "الف" does not fuzzy-match "الم" on its own.
     const muqConsumed = matchMuqattaat(tokens, t, expected.normalized);
     if (muqConsumed > 0) {
       if (statuses[cursor] === "hidden") statuses[cursor] = "matched";
       cursor += 1;
       t += muqConsumed - 1;
+      lastMismatch = null;
+      continue;
+    }
+
+    // 1b. Direct match on the expected word
+    if (wordsMatch(token, expected.normalized)) {
+      if (statuses[cursor] === "hidden") statuses[cursor] = "matched";
+      cursor += 1;
       lastMismatch = null;
       continue;
     }
