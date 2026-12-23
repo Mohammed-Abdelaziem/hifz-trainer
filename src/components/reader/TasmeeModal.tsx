@@ -18,6 +18,7 @@ import {
   applySpokenTokens,
   buildTasmeeWords,
   createTasmeeState,
+  dismissMissedWord,
   gradeTasmeeSession,
   revealHintWord,
   type TasmeeState,
@@ -39,13 +40,6 @@ interface TasmeeModalProps {
 }
 
 const HESITATION_MS = 4500;
-
-const GRADE_BADGE_STYLE: Record<string, string> = {
-  EASY: "bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300",
-  GOOD: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300",
-  HARD: "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300",
-  AGAIN: "bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300",
-};
 
 /**
  * Voice-checked recitation mode (Tasmee'): hides the chosen ayahs, listens to
@@ -642,15 +636,23 @@ export function TasmeeModal({
                 </div>
               </div>
               <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
-                <span
-                  dir="rtl"
-                  lang="ar"
-                  className="font-quran text-2xl text-red-900 dark:text-red-200"
-                >
-                  {state.lastMismatch.expected.text}
-                </span>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                    Correct word:
+                  </span>
+                  <span
+                    dir="rtl"
+                    lang="ar"
+                    className="font-quran text-2xl text-emerald-900 dark:text-emerald-200"
+                  >
+                    {state.lastMismatch.expected.text}
+                  </span>
+                </div>
                 <span className="text-[11px] text-red-700/80 dark:text-red-300/80">
-                  Heard: <span dir="rtl" lang="ar" className="font-medium">{state.lastMismatch.spoken}</span>
+                  Heard:{" "}
+                  <span dir="rtl" lang="ar" className="font-medium line-through">
+                    {state.lastMismatch.spoken}
+                  </span>
                 </span>
               </div>
             </div>
@@ -687,6 +689,27 @@ export function TasmeeModal({
                 {group.words.map((w) => {
                   const status = state.statuses[w.index] ?? "hidden";
                   const isActive = w.index === state.cursor && !isComplete;
+                  const heardWrong = state.spokenByIndex[w.index];
+                  if (status === "missed") {
+                    return (
+                      <button
+                        key={`${w.verseKey}-${w.index}`}
+                        type="button"
+                        onClick={() => setState((prev) => dismissMissedWord(words, prev, w.index))}
+                        title="Tap if AI misheard you to mark this word as correct"
+                        className="inline-flex cursor-pointer flex-col items-center rounded-lg border border-red-200 bg-red-50/90 px-2 py-0.5 transition-colors hover:bg-red-100 dark:border-red-900/70 dark:bg-red-950/40 dark:hover:bg-red-950/70"
+                      >
+                        {heardWrong && (
+                          <span className="font-quran text-xs leading-tight text-red-600 line-through dark:text-red-400">
+                            {heardWrong}
+                          </span>
+                        )}
+                        <span className="font-quran text-2xl leading-relaxed text-emerald-800 dark:text-emerald-300">
+                          {w.text}
+                        </span>
+                      </button>
+                    );
+                  }
                   return (
                     <span
                       key={`${w.verseKey}-${w.index}`}
@@ -696,8 +719,6 @@ export function TasmeeModal({
                           "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200",
                         status === "hinted" &&
                           "bg-amber-100/80 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200",
-                        status === "missed" &&
-                          "bg-red-100 text-red-900 underline decoration-red-400 decoration-wavy dark:bg-red-950/50 dark:text-red-200",
                         status === "hidden" &&
                           (isActive
                             ? "min-w-[3.25rem] justify-center border-2 border-dashed border-emerald-500/70 bg-emerald-50/50 text-transparent select-none dark:border-emerald-400/60 dark:bg-emerald-950/20"
@@ -752,32 +773,19 @@ export function TasmeeModal({
             </div>
           )}
 
-          {/* Completion Summary & Auto-Grading */}
+          {/* Completion Summary — Total Accuracy Only */}
           {isComplete && (
             <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/25">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+                <div className="flex items-center gap-2 text-base font-semibold text-emerald-900 dark:text-emerald-200">
                   <Check className="h-4 w-4 text-emerald-600" />
-                  Recitation complete — {accuracyPct}% accuracy
+                  Total accuracy: <span className="tabular-nums">{accuracyPct}%</span>
                 </div>
                 <span className="text-xs text-stone-600 dark:text-stone-400">
-                  {totalMistakes} mistake{totalMistakes === 1 ? "" : "s"} · {totalHints} hint
+                  {matchedCount}/{words.length} words · {totalMistakes} mistake
+                  {totalMistakes === 1 ? "" : "s"} · {totalHints} hint
                   {totalHints === 1 ? "" : "s"}
                 </span>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {ayahGrades.map((g) => (
-                  <span
-                    key={g.verseKey}
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
-                      GRADE_BADGE_STYLE[g.grade]
-                    )}
-                  >
-                    Ayah {g.ayahNumber}: {g.grade}
-                  </span>
-                ))}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -790,7 +798,7 @@ export function TasmeeModal({
                   ) : isGuest ? (
                     "Done"
                   ) : (
-                    `Save ${ayahGrades.length} grade${ayahGrades.length === 1 ? "" : "s"} to SRS`
+                    "Save session to SRS"
                   )}
                 </Button>
                 <Button variant="outline" size="sm" onClick={handleReset} disabled={saving}>
@@ -800,6 +808,13 @@ export function TasmeeModal({
               </div>
             </div>
           )}
+
+          {/* Reassuring AI Disclaimer */}
+          <p className="rounded-lg border border-stone-200/80 bg-stone-50 px-3 py-2 text-[11px] leading-relaxed text-stone-500 dark:border-stone-800 dark:bg-stone-950/40 dark:text-stone-400">
+            Note: AI speech recognition is used to follow your recitation and may occasionally
+            mishear or misclassify a word — trust your memorization and stay confident. Tap any
+            marked word to mark it as correct.
+          </p>
         </div>
 
         {/* Footer Action Bar */}

@@ -4,6 +4,7 @@ import {
   applySpokenTokens,
   buildTasmeeWords,
   createTasmeeState,
+  dismissMissedWord,
   gradeTasmeeSession,
   normalizeRecitationWord,
   revealHintWord,
@@ -253,5 +254,35 @@ describe("tasmee recitation engine", () => {
     );
     expect(recovered.cursor).toBe(2);
     expect(recovered.lastMismatch).toBeNull();
+  });
+
+  it("handles Tajweed Idgham/Iqlab assimilation and lets users dismiss false alarms", () => {
+    const ayahs = [
+      makeAyah("2:5", 5, ["مِن", "رَّبِّهِمْ", "وَمِن", "بَعْدِ"]),
+    ];
+    const words = buildTasmeeWords(ayahs);
+    const state = applySpokenTokens(
+      words,
+      createTasmeeState(words.length),
+      tokenizeTranscript("مربهم وممبعد"),
+      { allowStop: true, mode: "flow" }
+    );
+    expect(state.cursor).toBe(4);
+    expect(state.statuses).toEqual(["matched", "matched", "matched", "matched"]);
+    expect(state.lastMismatch).toBeNull();
+
+    // Dismissing a missed word flips it to matched and clears the mistake count
+    const missedState = applySpokenTokens(
+      words,
+      createTasmeeState(words.length),
+      tokenizeTranscript("من كلمة ومن بعد"),
+      { allowStop: true, mode: "flow" }
+    );
+    expect(missedState.statuses[1]).toBe("missed");
+    expect(missedState.spokenByIndex[1]).toBe("كلمه");
+    const dismissed = dismissMissedWord(words, missedState, 1);
+    expect(dismissed.statuses[1]).toBe("matched");
+    expect(dismissed.mistakesByVerse["2:5"]).toBe(0);
+    expect(dismissed.spokenByIndex[1]).toBeUndefined();
   });
 });

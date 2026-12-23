@@ -38,8 +38,6 @@ const UTHMANI_EQUIVALENTS: Record<string, string> = {
   ذلك: "ذالك",
   هذا: "هاذا",
   هذه: "هاذه",
-  هولاء: "هاولاء",
-  اوليك: "اولئك",
   اليل: "الليل",
   يايها: "ياايها",
   ايه: "ايها",
@@ -54,7 +52,40 @@ const UTHMANI_EQUIVALENTS: Record<string, string> = {
   قران: "قران",
   موسى: "موسي",
   عيسى: "عيسي",
+  علي: "علا",
+  الي: "الا",
+  هدي: "هدا",
+  تقوي: "تقوا",
+  فتوي: "فتوا",
+  اوليك: "اوليك",
+  اولائك: "اوليك",
+  هولاا: "هولاء",
+  هاولاء: "هولاء",
+  الاخره: "الاخره",
+  اخرة: "اخره",
 };
+
+/** Letters that trigger Idgham (nun assimilation) in Tajweed. */
+const IDGHAM_STARTERS = /^[يرملون]/;
+
+/**
+ * Returns the Tajweed-assimilated compound form of two adjacent words when
+ * nun sakinah merges into the following word (Idgham: من ربهم -> مربهم,
+ * من لدنه -> ملدنه; Iqlab: من بعد -> ممبعد). Returns null if no rule applies.
+ */
+export function tajweedCompound(normA: string, normB: string): string | null {
+  if (!normA.endsWith("ن") || normA.length < 2 || normB.length < 2) return null;
+  const stem = normA.slice(0, -1);
+  // Idgham: trailing ن merges into ي ر م ل و ن
+  if (IDGHAM_STARTERS.test(normB)) {
+    return stem + normB;
+  }
+  // Iqlab: trailing ن turns into م before ب
+  if (normB.startsWith("ب")) {
+    return stem + "م" + normB;
+  }
+  return null;
+}
 
 /**
  * Spoken letter sequences for Quranic Huruf Muqatta'at (disconnected opening
@@ -251,6 +282,8 @@ export interface TasmeeMismatch {
 export interface TasmeeState {
   cursor: number;
   statuses: WordStatus[];
+  /** For words marked "missed", stores what the mic heard (if not skipped). */
+  spokenByIndex: Record<number, string>;
   mistakesByVerse: Record<string, number>;
   hintsByVerse: Record<string, number>;
   lastMismatch: TasmeeMismatch | null;
@@ -260,9 +293,40 @@ export function createTasmeeState(wordCount: number): TasmeeState {
   return {
     cursor: 0,
     statuses: new Array<WordStatus>(wordCount).fill("hidden"),
+    spokenByIndex: {},
     mistakesByVerse: {},
     hintsByVerse: {},
     lastMismatch: null,
+  };
+}
+
+/**
+ * Lets the reciter dismiss a false-alarm AI mistake on a specific word,
+ * flipping it from "missed" to "matched" and restoring that verse's count.
+ */
+export function dismissMissedWord(
+  words: TasmeeWord[],
+  state: TasmeeState,
+  wordIndex: number
+): TasmeeState {
+  if (wordIndex < 0 || wordIndex >= words.length) return state;
+  if (state.statuses[wordIndex] !== "missed") return state;
+  const statuses = [...state.statuses];
+  statuses[wordIndex] = "matched";
+  const spokenByIndex = { ...state.spokenByIndex };
+  delete spokenByIndex[wordIndex];
+  const vk = words[wordIndex].verseKey;
+  const prevMistakes = state.mistakesByVerse[vk] ?? 0;
+  const mistakesByVerse = {
+    ...state.mistakesByVerse,
+    [vk]: Math.max(0, prevMistakes - 1),
+  };
+  return {
+    ...state,
+    statuses,
+    spokenByIndex,
+    mistakesByVerse,
+    lastMismatch: state.lastMismatch?.wordIndex === wordIndex ? null : state.lastMismatch,
   };
 }
 
@@ -379,16 +443,20 @@ function alignFlowPhrase(
         }
       }
 
-      // Option 6: STT joined 2 expected words into 1 spoken token ("بسمالله").
-      // Require the spoken token to actually cover both words (length within 1 of
-      // joinedExp) so a single word like "الكتاب" cannot swallow a short next word "لا".
+      // Option 6: STT joined 2 expected words into 1 spoken token ("بسمالله")
+      // OR merged them via Tajweed Idgham/Iqlab ("من ربهم" -> "مربهم", "من بعد" -> "ممبعد").
       if (j >= 2) {
-        const joinedExp = words[state.cursor + j - 2].normalized + expNorm;
+        const prevNorm = words[state.cursor + j - 2].normalized;
+        const joinedExp = prevNorm + expNorm;
+        const assimilated = tajweedCompound(prevNorm, expNorm);
         const tok = tokens[i - 1];
-        if (
-          tok.length >= joinedExp.length - 1 &&
-          levenshtein(tok, joinedExp) <= 1
-        ) {
+        const matchesPlainJoin =
+          tok.length >= joinedExp.length - 1 && levenshtein(tok, joinedExp) <= 1;
+        const matchesTajweed =
+          assimilated !== null &&
+          tok.length >= assimilated.length - 1 &&
+          levenshtein(tok, assimilated) <= 1;
+        if (matchesPlainJoin || matchesTajweed) {
           const score = dp[i - 1][j - 2] + 5.5;
           if (score > best) {
             best = score;
@@ -475,6 +543,7 @@ function alignFlowPhrase(
 
   // Apply all matched & missed words up to matchedEnd without throwing away any valid words
   const statuses = [...state.statuses];
+  const spokenByIndex = { ...state.spokenByIndex };
   const mistakesByVerse = { ...state.mistakesByVerse };
   let lastMismatch: TasmeeMismatch | null = null;
 
@@ -485,6 +554,7 @@ function alignFlowPhrase(
       if (statuses[idx] === "hidden") statuses[idx] = "matched";
     } else {
       if (statuses[idx] === "hidden") statuses[idx] = "missed";
+      if (out?.spoken) spokenByIndex[idx] = out.spoken;
       const vk = words[idx].verseKey;
       mistakesByVerse[vk] = (mistakesByVerse[vk] ?? 0) + 1;
       lastMismatch = {
@@ -499,6 +569,7 @@ function alignFlowPhrase(
   return {
     cursor: state.cursor + matchedEnd,
     statuses,
+    spokenByIndex,
     mistakesByVerse,
     hintsByVerse: state.hintsByVerse,
     lastMismatch,
@@ -651,6 +722,7 @@ export function applySpokenTokens(
   return {
     cursor,
     statuses,
+    spokenByIndex: state.spokenByIndex,
     mistakesByVerse,
     hintsByVerse: state.hintsByVerse,
     lastMismatch,
@@ -673,6 +745,7 @@ export function revealHintWord(words: TasmeeWord[], state: TasmeeState): TasmeeS
   return {
     cursor: state.cursor + 1,
     statuses,
+    spokenByIndex: state.spokenByIndex,
     mistakesByVerse: state.mistakesByVerse,
     hintsByVerse,
     lastMismatch: null,
