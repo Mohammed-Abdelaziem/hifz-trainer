@@ -25,7 +25,7 @@ interface UseSurahAudioResult {
  * Shared loader for both reader surfaces (/reader and /quran): switches the
  * engine between the whole-surah MP3 (fetching its verse timings once per
  * surah/reciter) and the selected verse's clip, mirroring the cancelled-flag
- * cleanup that previously existed — duplicated and slightly divergent — inside
+ * cleanup that previously existed - duplicated and slightly divergent - inside
  * QuranReader and ReaderWorkspace.
  */
 export function useSurahAudio({
@@ -67,7 +67,7 @@ export function useSurahAudio({
   // already playing, keep it playing across the swap (tap-to-jump while a
   // clip plays, or the portal's selection-follows grading): otherwise every
   // mid-play selection change dropped into a paused transport. Continuous
-  // advance does not go through here — its own onEnd path re-selects, the
+  // advance does not go through here - its own onEnd path re-selects, the
   // load lands while pendingPlay is queued, and idempotent engine.play().
   useEffect(() => {
     if (surahAudioMode || !hasAyahs) return undefined;

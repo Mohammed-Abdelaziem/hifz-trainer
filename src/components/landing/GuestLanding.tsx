@@ -73,7 +73,7 @@ export function GuestLanding() {
                 href="/login"
                 className="inline-flex items-center gap-2 rounded-xl bg-stone-900 px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-stone-800 dark:bg-amber-600 dark:hover:bg-amber-500"
               >
-                Start free — save your progress
+                Start free - save your progress
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link

@@ -13,7 +13,7 @@ export function WeeklyChart({ perDay }: { perDay: DayData[] }) {
   const last7 = useMemo(() => {
     // UTC everywhere: /api/stats keys each day by toISOString().slice(0, 10),
     // so bucket keys and "today" must both be UTC calendar days. The old loop
-    // walked local dates but keyed UTC — for any UTC offset the bars lit the
+    // walked local dates but keyed UTC - for any UTC offset the bars lit the
     // wrong day near midnight.
     const now = new Date();
     const todayKey = now.toISOString().slice(0, 10);

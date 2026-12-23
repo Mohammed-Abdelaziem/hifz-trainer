@@ -8,8 +8,8 @@ interface ReciterOption {
 }
 
 // Single source of truth: the per-reciter name AND audio routing (server,
-// readId) used to live in two parallel tables — lib/quran/select and
-// lib/audio/full-surah — whose names had begun to drift ("Sa`ud" vs "Saud").
+// readId) used to live in two parallel tables - lib/quran/select and
+// lib/audio/full-surah - whose names had begun to drift ("Sa`ud" vs "Saud").
 export const RECITERS: ReciterOption[] = [
   { id: 7, name: "Mishary Alafasy", readId: 123, server: "https://server8.mp3quran.net/afs/" },
   { id: 6, name: "Mahmoud Al-Husary", readId: 118, server: "https://server13.mp3quran.net/husr/" },

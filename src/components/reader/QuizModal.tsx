@@ -38,7 +38,7 @@ export function QuizModal({ ayahs, surahName, isGuest, onClose, onResult, onProg
   );
   const finished = !round && rounds.length > 0;
 
-  // Escape closes — the modal sits above everything without a Radix portal.
+  // Escape closes - the modal sits above everything without a Radix portal.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -78,14 +78,14 @@ export function QuizModal({ ayahs, surahName, isGuest, onClose, onResult, onProg
         if (res.ok) ok += 1;
       }
       if (ok === score.total) {
-        onResult(`Quiz saved — ${score.correct}/${score.total} recalled went to the SRS`);
+        onResult(`Quiz saved - ${score.correct}/${score.total} recalled went to the SRS`);
       } else {
-        onResult(`Quiz saved ${ok} of ${score.total} reviews — try again for the rest`);
+        onResult(`Quiz saved ${ok} of ${score.total} reviews - try again for the rest`);
       }
       if (ok > 0) onProgressChange?.();
       onClose();
     } catch {
-      onResult("Could not reach the server — quiz results kept on screen");
+      onResult("Could not reach the server - quiz results kept on screen");
     } finally {
       setSaving(false);
     }
@@ -102,7 +102,7 @@ export function QuizModal({ ayahs, surahName, isGuest, onClose, onResult, onProg
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold">Quiz — {surahName}</h2>
+            <h2 className="text-base font-semibold">Quiz - {surahName}</h2>
             <Button size="icon" variant="ghost" aria-label="Close quiz" onClick={onClose}>
               <X className="h-4 w-4" />
             </Button>
@@ -127,7 +127,7 @@ export function QuizModal({ ayahs, surahName, isGuest, onClose, onResult, onProg
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold">Quiz — {surahName}</h2>
+          <h2 className="text-base font-semibold">Quiz - {surahName}</h2>
           <Button size="icon" variant="ghost" aria-label="Close quiz" onClick={onClose}>
             <X className="h-4 w-4" />
           </Button>

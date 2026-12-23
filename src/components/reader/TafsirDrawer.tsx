@@ -28,7 +28,7 @@ export function TafsirDrawer({ ayah }: { ayah: Ayah }) {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="w-full overflow-y-auto p-0 sm:max-w-md">
           <SheetHeader className="border-b border-stone-200 p-5 dark:border-stone-800">
-            <SheetTitle>Tafsir — Ayah {ayah.verse_key}</SheetTitle>
+            <SheetTitle>Tafsir - Ayah {ayah.verse_key}</SheetTitle>
             <SheetDescription>Study aids for the selected verse</SheetDescription>
           </SheetHeader>
 

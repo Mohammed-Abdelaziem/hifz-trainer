@@ -37,7 +37,7 @@ describe("RatingBar", () => {
     render(<RatingBar verseKey="112:1" onGrade={() => {}} onKnown={onKnown} />);
 
     const button = screen.getByRole("button", {
-      name: /already know 112:1 — skip the hifz process/i,
+      name: /already know 112:1 - skip the hifz process/i,
     });
     await user.click(button);
     expect(onKnown).toHaveBeenCalledTimes(1);

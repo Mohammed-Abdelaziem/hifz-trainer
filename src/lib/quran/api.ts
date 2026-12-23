@@ -181,7 +181,7 @@ export async function getSurahBundle(surahId: number): Promise<SurahBundle | nul
     const fromDb = await withRetry(() => bundleFromDbRows(surahId));
     if (fromDb) return fromDb;
   } catch {
-    // DB unavailable — fall through to the upstream API
+    // DB unavailable - fall through to the upstream API
   }
 
   const [meta, verses] = await Promise.all([

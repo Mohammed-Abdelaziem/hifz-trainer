@@ -32,7 +32,7 @@ const scheherazade = Scheherazade_New({
 
 export const metadata: Metadata = {
   title: {
-    default: "Hifz Trainer — Memorize the Quran with Spaced Repetition",
+    default: "Hifz Trainer - Memorize the Quran with Spaced Repetition",
     template: "%s | Wholly Quran",
   },
   description:
@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: SITE_URL,
     siteName: "Wholly Quran",
-    title: "Hifz Trainer — Memorize the Quran with Spaced Repetition",
+    title: "Hifz Trainer - Memorize the Quran with Spaced Repetition",
     description:
       "Free Quran memorization platform with spaced-repetition scheduling, an interactive reader with masking drills, verse translations and tafsir, and progress tracking.",
     images: [
@@ -63,13 +63,13 @@ export const metadata: Metadata = {
         url: `${SITE_URL}/api/og?title=Hifz+Trainer&subtitle=Memorize+the+Quran+with+Spaced+Repetition`,
         width: 1200,
         height: 630,
-        alt: "Wholly Quran — Quran Memorization Platform",
+        alt: "Wholly Quran - Quran Memorization Platform",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Hifz Trainer — Memorize the Quran",
+    title: "Hifz Trainer - Memorize the Quran",
     description:
       "Free Quran memorization platform with spaced-repetition, an interactive reader with masking drills, and progress tracking.",
     images: [`${SITE_URL}/api/og?title=Hifz+Trainer&subtitle=Memorize+the+Quran+with+Spaced+Repetition`],
@@ -105,7 +105,7 @@ const themeBootScript = `(function(){try{var t=JSON.parse(localStorage.getItem("
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // The layout wraps every page, so an unhandled throw here turns any transient
-  // database hiccup into a 500 on the whole site — React reports it as a
+  // database hiccup into a 500 on the whole site - React reports it as a
   // Server Components render error (#441) with no message in production.
   // Degrade to a signed-out render instead; the pages that need a session
   // still guard their own data.

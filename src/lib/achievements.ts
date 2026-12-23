@@ -77,7 +77,7 @@ export function evaluateAchievements(snapshot: AchievementSnapshot): Achievement
   });
 }
 
-/** Count of earned badges — handy for the card header. */
+/** Count of earned badges - handy for the card header. */
 export function countEarned(achievements: Achievement[]): number {
   return achievements.reduce((n, a) => n + (a.earned ? 1 : 0), 0);
 }

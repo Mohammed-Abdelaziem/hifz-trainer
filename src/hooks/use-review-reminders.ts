@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 /**
  * Shared persistence JSON: an object keyed "reminders" and "lastNotifiedOn"
  * so the harness can inspect a single key. LocalStorage because a reminder
- * preference is a per-device, per-browser permission — syncing it is
+ * preference is a per-device, per-browser permission - syncing it is
  * pointless across a phone and a laptop.
  */
 const REMINDERS_STORAGE_KEY = "review-reminders-state";

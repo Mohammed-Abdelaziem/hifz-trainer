@@ -21,7 +21,7 @@ export default function GlobalError({
       </span>
       <h1 className="mt-6 text-xl font-bold">Something went wrong</h1>
       <p className="mt-2 text-sm leading-relaxed text-stone-500 dark:text-stone-400">
-        An unexpected error interrupted the session. Your progress is saved — try again.
+        An unexpected error interrupted the session. Your progress is saved - try again.
       </p>
       <button
         onClick={reset}

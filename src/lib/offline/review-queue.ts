@@ -67,11 +67,11 @@ class OfflineReviewQueue {
       const store = tx.objectStore(STORE_NAME);
       // Scans the whole store instead of the "synced" index: booleans are not
       // valid IndexedDB keys, so enumerating that index with
-      // IDBKeyRange.only(false) threw DataError — which is how the offline
+      // IDBKeyRange.only(false) threw DataError - which is how the offline
       // queue drained nothing for its entire life. The index still exists
       // (harmless; records keyed on a boolean never enter it), but the
       // filtering now happens in JS. public/sw.js getPendingReviews carries
-      // the same fix — keep them in step.
+      // the same fix - keep them in step.
       const req = store.getAll();
       req.onsuccess = () =>
         resolve((req.result as ReviewQueueItem[]).filter((item) => item?.synced === false));

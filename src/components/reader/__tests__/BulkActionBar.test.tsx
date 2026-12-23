@@ -102,7 +102,7 @@ describe("BulkActionBar", () => {
 
     await user.click(screen.getByRole("button", { name: /Mark known/ }));
 
-    expect(onResult).toHaveBeenCalledWith("Could not reach the server — selection kept");
+    expect(onResult).toHaveBeenCalledWith("Could not reach the server - selection kept");
     expect(useReaderStore.getState().bulkSelected).toEqual(["112:1"]);
   });
 

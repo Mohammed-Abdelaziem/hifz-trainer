@@ -115,7 +115,7 @@ export function SearchBar() {
         <div className="absolute top-full z-50 mt-1 w-full overflow-hidden rounded-lg border border-stone-200 bg-white shadow-lg dark:border-stone-700 dark:bg-stone-900">
           {error && !loading ? (
             <div className="p-4 text-center text-sm text-red-600 dark:text-red-400">
-              Search failed — please try again
+              Search failed - please try again
             </div>
           ) : results.length === 0 && !loading ? (
             <div className="p-4 text-center text-sm text-stone-500 dark:text-stone-400">

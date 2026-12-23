@@ -188,7 +188,7 @@ export async function findOrCreateOAuthUser(
   }
 
   if (user) {
-    // OAuth-only account — create session
+    // OAuth-only account - create session
     await createSession(user.id, true);
     return;
   }
@@ -197,7 +197,7 @@ export async function findOrCreateOAuthUser(
   user = await db.user.create({
     data: {
       email: profile.email,
-      // No passwordHash — OAuth users authenticate via provider
+      // No passwordHash - OAuth users authenticate via provider
     },
   });
 

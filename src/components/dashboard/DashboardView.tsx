@@ -131,7 +131,7 @@ export function DashboardView({
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Assalamu alaykum</h1>
           <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
-            Your daily review queue — Sabaq (new), Sabqi (recent), Manzil (long-term).
+            Your daily review queue - Sabaq (new), Sabqi (recent), Manzil (long-term).
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -170,7 +170,7 @@ export function DashboardView({
           ) : (
             <>
               Could not load your queue. If this keeps happening the database may be
-              unreachable — check the server logs.
+              unreachable - check the server logs.
             </>
           )}
         </Card>
@@ -256,7 +256,7 @@ export function DashboardView({
                   <span>
                     <strong>Reading Activity:</strong> You&apos;ve read{" "}
                     <strong>{queue.streak.todayRead}</strong> verse
-                    {queue.streak.todayRead === 1 ? "" : "s"} today — counts toward your streak.
+                    {queue.streak.todayRead === 1 ? "" : "s"} today - counts toward your streak.
                   </span>
                 </div>
               </div>

@@ -94,7 +94,7 @@ export default async function LoginPage() {
               <div>
                 <p className="font-semibold text-white">Offline Queue &amp; Streak Freeze</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-stone-400">
-                  Review even without signal — grades sync automatically when you&apos;re back online.
+                  Review even without signal - grades sync automatically when you&apos;re back online.
                 </p>
               </div>
             </li>

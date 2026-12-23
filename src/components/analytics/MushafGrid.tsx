@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 const TOTAL_SURAHS = 114;
 const TOTAL_PAGES = 604;
 
-/** Color for verses/surahs the user marked as already memorized — KNOWN is
+/** Color for verses/surahs the user marked as already memorized - KNOWN is
  *  excluded from the stability heat scale because it is not "growing". */
 const KNOWN_COLOR = "#0d9488";
 const PARTIAL_KNOWN_COLOR = "#2dd4bf";
@@ -105,7 +105,7 @@ function Cell({
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      title={sublabel ? `${label} — ${sublabel}` : label}
+      title={sublabel ? `${label} - ${sublabel}` : label}
       className={cn(
         "relative flex cursor-default items-center justify-center overflow-hidden rounded-[3px] transition-transform hover:scale-125 hover:z-10",
         large ? "aspect-square text-[11px] font-semibold" : "aspect-square",
@@ -317,7 +317,7 @@ export function MushafGrid() {
           <Stat value={stats.MANZIL} label="Manzil" accentClass="text-sky-600" />
           <Stat value={stats.readOnly} label="Read only" accentClass="text-sky-500" />
           <Stat
-            value={stats.avgStability !== null ? `${stats.avgStability}%` : "—"}
+            value={stats.avgStability !== null ? `${stats.avgStability}%` : "-"}
             label="Avg stability"
             accentClass="text-stone-700 dark:text-stone-200"
           />

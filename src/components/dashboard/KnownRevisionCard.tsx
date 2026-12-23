@@ -61,7 +61,7 @@ export function KnownRevisionCard({
         body: JSON.stringify({ surahId: group.surahId }),
       });
       if (!res.ok) {
-        setStatusMessage(`Could not record revision for ${group.surahName} — try again`);
+        setStatusMessage(`Could not record revision for ${group.surahName} - try again`);
         return;
       }
       const data = (await res.json()) as { revised: number; nextDueAt: string | null };
@@ -77,7 +77,7 @@ export function KnownRevisionCard({
         queryClient.invalidateQueries({ queryKey: ["pace"] }),
       ]);
     } catch {
-      setStatusMessage(`Network error — ${group.surahName} revision not saved`);
+      setStatusMessage(`Network error - ${group.surahName} revision not saved`);
     } finally {
       setBusySurahId(null);
     }
@@ -101,7 +101,7 @@ export function KnownRevisionCard({
         {dueCount > 0
           ? `Even well-memorized verses fade without periodic review. ${dueCount} known verse${dueCount === 1 ? "" : "s"} across ${groups.length} surah${groups.length === 1 ? "" : "s"} ${dueCount === 1 ? "is" : "are"} ready for a quick revision check.`
           : nextDueAt
-            ? `Your ${totalKnown} known verse${totalKnown === 1 ? "" : "s"} are on track. Periodic revision is scheduled automatically — next check-in ${formatDueIn(nextDueAt)}.`
+            ? `Your ${totalKnown} known verse${totalKnown === 1 ? "" : "s"} are on track. Periodic revision is scheduled automatically - next check-in ${formatDueIn(nextDueAt)}.`
             : `Your ${totalKnown} known verse${totalKnown === 1 ? "" : "s"} are tracked for periodic revision every 14+ days.`}
       </p>
 

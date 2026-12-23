@@ -6,7 +6,7 @@ const RESET = {
   showRoots: false,
 };
 
-describe("reader-store — verse translation toggle", () => {
+describe("reader-store - verse translation toggle", () => {
   beforeEach(() => {
     useReaderStore.setState(RESET, false);
   });
@@ -38,7 +38,7 @@ describe("reader-store — verse translation toggle", () => {
   });
 });
 
-describe("reader-store — auto-advance toggle", () => {
+describe("reader-store - auto-advance toggle", () => {
   beforeEach(() => {
     useReaderStore.setState({ autoAdvance: true }, false);
   });
@@ -83,7 +83,7 @@ describe("reader-store — auto-advance toggle", () => {
   });
 });
 
-describe("reader-store — bulk verse selection", () => {
+describe("reader-store - bulk verse selection", () => {
   beforeEach(() => {
     useReaderStore.setState(
       { bulkMode: false, bulkSelected: [] },

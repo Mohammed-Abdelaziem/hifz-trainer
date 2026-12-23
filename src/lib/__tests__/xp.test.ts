@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { levelForXp, xpForLevel, xpFromGradeCounts } from "../xp";
 
-describe("xp — xpForLevel thresholds", () => {
+describe("xp - xpForLevel thresholds", () => {
   it("entry thresholds are 25·(n−1)²", () => {
     expect(xpForLevel(1)).toBe(0);
     expect(xpForLevel(2)).toBe(25);
@@ -10,7 +10,7 @@ describe("xp — xpForLevel thresholds", () => {
   });
 });
 
-describe("xp — levelForXp", () => {
+describe("xp - levelForXp", () => {
   it("level 1 holds XP below the first threshold", () => {
     expect(levelForXp(0)).toMatchObject({ level: 1, intoLevel: 0, toNextLevel: 25 });
     expect(levelForXp(24)).toMatchObject({ level: 1, intoLevel: 24, toNextLevel: 1 });
@@ -29,7 +29,7 @@ describe("xp — levelForXp", () => {
   });
 });
 
-describe("xp — xpFromGradeCounts", () => {
+describe("xp - xpFromGradeCounts", () => {
   it("weights grades AGAIN 1 / HARD 2 / GOOD 4 / EASY 6", () => {
     expect(xpFromGradeCounts({ AGAIN: 2, HARD: 1, GOOD: 3, EASY: 1 })).toBe(2 + 2 + 12 + 6);
   });

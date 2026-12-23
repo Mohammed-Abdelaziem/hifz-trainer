@@ -13,7 +13,7 @@ function withProvider(ui: React.ReactElement) {
   return <AudioSyncProvider engine={engine}>{ui}</AudioSyncProvider>;
 }
 
-describe("VerseCanvas — full-verse English translation", () => {
+describe("VerseCanvas - full-verse English translation", () => {
   beforeEach(() => {
     useReaderStore.setState(
       {

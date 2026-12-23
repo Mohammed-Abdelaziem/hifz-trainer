@@ -33,7 +33,7 @@ export function ReviewActivity() {
     <Card className="p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-400">
-          Review activity — last 30 days
+          Review activity - last 30 days
         </h2>
         {data && (
           <p className="text-xs text-stone-500">

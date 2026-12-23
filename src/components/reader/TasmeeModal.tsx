@@ -169,7 +169,7 @@ export function TasmeeModal({
   const handleBrowserNetworkBlocked = useCallback(() => {
     if (canUseWhisperRef.current) {
       setEnginePref("whisper");
-      setFallbackNotice("Browser speech was blocked — switched automatically to AI Whisper.");
+      setFallbackNotice("Browser speech was blocked - switched automatically to AI Whisper.");
       queueMicrotask(() => startWhisperRef.current());
     } else {
       setFallbackNotice(
@@ -355,7 +355,7 @@ export function TasmeeModal({
   async function handleSaveGrades() {
     if (saving || ayahGrades.length === 0) return;
     if (isGuest) {
-      onResult("Recitation complete — sign in to save grades to your SRS");
+      onResult("Recitation complete - sign in to save grades to your SRS");
       onClose();
       return;
     }
@@ -371,14 +371,14 @@ export function TasmeeModal({
         if (res.ok) ok += 1;
       }
       if (ok === ayahGrades.length) {
-        onResult(`Tasmee' saved — ${ok} ayah${ok === 1 ? "" : "s"} graded (${accuracyPct}% accuracy)`);
+        onResult(`Tasmee' saved - ${ok} ayah${ok === 1 ? "" : "s"} graded (${accuracyPct}% accuracy)`);
       } else {
-        onResult(`Saved ${ok} of ${ayahGrades.length} ayahs — try again for the rest`);
+        onResult(`Saved ${ok} of ${ayahGrades.length} ayahs - try again for the rest`);
       }
       if (ok > 0) onProgressChange?.();
       onClose();
     } catch {
-      onResult("Could not reach the server — recitation results kept on screen");
+      onResult("Could not reach the server - recitation results kept on screen");
     } finally {
       setSaving(false);
     }
@@ -406,7 +406,7 @@ export function TasmeeModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`Recite from memory — ${surahName}`}
+        aria-label={`Recite from memory - ${surahName}`}
         className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-stone-900"
         onClick={(e) => e.stopPropagation()}
       >
@@ -613,7 +613,7 @@ export function TasmeeModal({
                   <span>
                     {state.lastMismatch.kind === "skipped"
                       ? "You skipped a word:"
-                      : "Stop — try that word again:"}
+                      : "Stop - try that word again:"}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -773,7 +773,7 @@ export function TasmeeModal({
             </div>
           )}
 
-          {/* Completion Summary — Total Accuracy Only */}
+          {/* Completion Summary - Total Accuracy Only */}
           {isComplete && (
             <div className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/25">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -812,7 +812,7 @@ export function TasmeeModal({
           {/* Reassuring AI Disclaimer */}
           <p className="rounded-lg border border-stone-200/80 bg-stone-50 px-3 py-2 text-[11px] leading-relaxed text-stone-500 dark:border-stone-800 dark:bg-stone-950/40 dark:text-stone-400">
             Note: AI speech recognition is used to follow your recitation and may occasionally
-            mishear or misclassify a word — trust your memorization and stay confident. Tap any
+            mishear or misclassify a word - trust your memorization and stay confident. Tap any
             marked word to mark it as correct.
           </p>
         </div>

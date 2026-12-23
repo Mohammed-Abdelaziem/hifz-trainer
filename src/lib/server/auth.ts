@@ -151,8 +151,8 @@ export const getSessionUser = cache(async (): Promise<User | null> => {
       // layout and page renders, so without this catch a session older than
       // the sliding interval would 500 (or render signed-out) on the first
       // RSC hit after it. The row refresh above still ran; the browser cookie
-      // itself is re-issued by contexts where writing is legal — route
-      // handlers (e.g. /api/queue polling) and server actions — on their next
+      // itself is re-issued by contexts where writing is legal - route
+      // handlers (e.g. /api/queue polling) and server actions - on their next
       // getSessionUser, so the account never hard-expires at the original
       // 30-day mark.
     }

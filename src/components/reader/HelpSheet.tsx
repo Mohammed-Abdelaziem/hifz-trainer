@@ -6,11 +6,11 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Badge } from "@/components/ui/badge";
 
 const SHORTCUTS: { keys: string[]; action: string }[] = [
-  { keys: ["1"], action: "Rate Again — back to Sabqi" },
-  { keys: ["2"], action: "Rate Hard — short interval" },
-  { keys: ["3"], action: "Rate Good — extend interval" },
-  { keys: ["4"], action: "Rate Easy — long interval / Manzil push" },
-  { keys: ["5"], action: "Mark ayah known — skip the hifz process for it" },
+  { keys: ["1"], action: "Rate Again - back to Sabqi" },
+  { keys: ["2"], action: "Rate Hard - short interval" },
+  { keys: ["3"], action: "Rate Good - extend interval" },
+  { keys: ["4"], action: "Rate Easy - long interval / Manzil push" },
+  { keys: ["5"], action: "Mark ayah known - skip the hifz process for it" },
   { keys: ["Shift + 5"], action: "Mark entire surah as known" },
   { keys: ["Space"], action: "Play / pause recitation (continuous mode)" },
   { keys: ["?"], action: "Toggle this help panel" },

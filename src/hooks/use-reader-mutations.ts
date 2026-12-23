@@ -124,7 +124,7 @@ export function useReaderMutations({
   );
 
   // Optimistic per-verse overrides layered on top of server `initialVerseStates`
-  // — avoids syncing props into state via useEffect.
+  // - avoids syncing props into state via useEffect.
   const [stateOverrides, setStateOverrides] = useState<
     Record<string, MemoryState | undefined>
   >({});
@@ -211,12 +211,12 @@ export function useReaderMutations({
           refreshProgress();
         } else {
           rollback();
-          flashFor(`Could not mark Surah ${surah.name_simple} known — try again`);
+          flashFor(`Could not mark Surah ${surah.name_simple} known - try again`);
         }
       })
       .catch(() => {
         rollback();
-        flashFor(`Could not reach the server — Surah ${surah.name_simple} not saved`);
+        flashFor(`Could not reach the server - Surah ${surah.name_simple} not saved`);
       })
       .finally(() => {
         setMarkingSurah(false);
@@ -241,7 +241,7 @@ export function useReaderMutations({
       repetitionCount: 1,
     });
     setStateOverrides((m) => ({ ...m, [verseKey]: "KNOWN" }));
-    flashFor(`Known ✓ ${verseKey} — skipped from the hifz process`);
+    flashFor(`Known ✓ ${verseKey} - skipped from the hifz process`);
     advanceToNext();
 
     const rollback = () => {
@@ -258,7 +258,7 @@ export function useReaderMutations({
       .then(async (res) => {
         if (!res.ok) {
           rollback();
-          flashFor(`Could not mark ${verseKey} known — try again`);
+          flashFor(`Could not mark ${verseKey} known - try again`);
           return;
         }
         const data = (await res.json()) as {
@@ -274,14 +274,14 @@ export function useReaderMutations({
           (data.alreadyKnown ?? 0) === 0
         ) {
           rollback();
-          flashFor(`Could not save ${verseKey} — verse not synced yet`);
+          flashFor(`Could not save ${verseKey} - verse not synced yet`);
           return;
         }
         refreshProgress();
       })
       .catch(() => {
         rollback();
-        flashFor(`Could not reach the server — ${verseKey} not saved`);
+        flashFor(`Could not reach the server - ${verseKey} not saved`);
       });
   }, [selected, isGuest, advanceToNext, flashFor, refreshProgress]);
 
@@ -303,11 +303,11 @@ export function useReaderMutations({
         offlineReviewQueue
           .enqueue({ verseKey, grade, timestamp: Date.now() })
           .then((id) => {
-            flashFor(`${reason} — review queued (${id.slice(0, 8)})`);
+            flashFor(`${reason} - review queued (${id.slice(0, 8)})`);
             registerBackgroundSync().catch(() => {});
           })
           .catch(() => {
-            flashFor("Saved locally only — could not reach the queue");
+            flashFor("Saved locally only - could not reach the queue");
           });
       };
 
@@ -343,8 +343,8 @@ export function useReaderMutations({
             if (prev.state === "KNOWN") {
               flashFor(
                 grade === "AGAIN"
-                  ? `Needs refresh — ${verseKey} moved to Sabqi`
-                  : `Revised ✓ ${verseKey} — next check-in in ${Math.max(1, Math.round(next.intervalDays))}d`
+                  ? `Needs refresh - ${verseKey} moved to Sabqi`
+                  : `Revised ✓ ${verseKey} - next check-in in ${Math.max(1, Math.round(next.intervalDays))}d`
               );
             } else {
               flashFor(describeOutcome(next, grade));

@@ -71,7 +71,7 @@ export async function getActivityDayKeys(
 
 /**
  * The dashboard's streak display: derived from the ledger with the freeze
- * rule (src/lib/streak-grace — a first missed day inside a run is bridged),
+ * rule (src/lib/streak-grace - a first missed day inside a run is bridged),
  * falling back to the stored values when the sourced window truncates the
  * run (a streak longer than the window may reach back further than we know).
  * Fetches the user row itself so callers can race it in a Promise.all.

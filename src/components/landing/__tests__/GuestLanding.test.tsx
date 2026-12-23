@@ -13,7 +13,7 @@ describe("GuestLanding", () => {
     ).toBeInTheDocument();
 
     expect(
-      screen.getByRole("link", { name: /Start free — save your progress/i })
+      screen.getByRole("link", { name: /Start free - save your progress/i })
     ).toHaveAttribute("href", "/login");
 
     expect(

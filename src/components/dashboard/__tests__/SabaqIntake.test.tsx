@@ -70,7 +70,7 @@ describe("SabaqIntake", () => {
     await user.clear(to);
     await user.type(to, "60");
     expect(
-      screen.getByText(/Up to 50 verses per request — split the range/)
+      screen.getByText(/Up to 50 verses per request - split the range/)
     ).toBeInTheDocument();
   });
 
@@ -104,7 +104,7 @@ describe("SabaqIntake", () => {
     );
     const user = userEvent.setup();
     renderIntake([ikhlas]);
-    // Defaults end at ayah 5, beyond Al-Ikhlas's 4 — fix the range first or
+    // Defaults end at ayah 5, beyond Al-Ikhlas's 4 - fix the range first or
     // the button stays disabled and the fetch never fires.
     const to = screen.getByLabelText("To ayah");
     await user.clear(to);

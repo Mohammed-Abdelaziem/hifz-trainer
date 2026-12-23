@@ -29,7 +29,7 @@ interface RecallDrillModalProps {
  * Active-recall drills over the open surah (see src/lib/recall.ts):
  * "Word by word" self-checks the focused ayah against first-letter prompts;
  * "What's next?" quizzes continuity at verse seams. Both end in SRS grades
- * (precedent: QuizModal — saved reviews follow the same endpoint contract).
+ * (precedent: QuizModal - saved reviews follow the same endpoint contract).
  */
 export function RecallDrillModal({
   ayahs,
@@ -82,7 +82,7 @@ export function RecallDrillModal({
     if (savingWord || !focusAyah) return;
     setSelfGrade(id);
     if (isGuest) {
-      onResult("Drill attempted — sign in to save this verse to your SRS");
+      onResult("Drill attempted - sign in to save this verse to your SRS");
       return;
     }
     setSavingWord(true);
@@ -99,7 +99,7 @@ export function RecallDrillModal({
         onResult("Recall drill finished, but the review could not be saved");
       }
     } catch {
-      onResult("Recall drill finished offline — result not saved");
+      onResult("Recall drill finished offline - result not saved");
     } finally {
       setSavingWord(false);
     }
@@ -124,7 +124,7 @@ export function RecallDrillModal({
     setSavingRounds(true);
     try {
       if (isGuest) {
-        onResult("Prediction run finished — sign in to save it to your SRS");
+        onResult("Prediction run finished - sign in to save it to your SRS");
       } else {
         let ok = 0;
         for (const verse of scored) {
@@ -137,15 +137,15 @@ export function RecallDrillModal({
         }
         const correct = scored.filter((v) => v.correct).length;
         if (ok === scored.length && scored.length > 0) {
-          onResult(`Predictions saved — ${correct}/${scored.length} went to the SRS`);
+          onResult(`Predictions saved - ${correct}/${scored.length} went to the SRS`);
         } else {
-          onResult(`Saved ${ok} of ${scored.length} predictions — try again for the rest`);
+          onResult(`Saved ${ok} of ${scored.length} predictions - try again for the rest`);
         }
         if (ok > 0) onProgressChange?.();
       }
       onClose();
     } catch {
-      onResult("Could not reach the server — drill results kept on screen");
+      onResult("Could not reach the server - drill results kept on screen");
     } finally {
       setSavingRounds(false);
     }
@@ -158,7 +158,7 @@ export function RecallDrillModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`Recall drill — ${surahName}`}
+        aria-label={`Recall drill - ${surahName}`}
         className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-xl bg-white p-4 shadow-xl dark:bg-stone-900"
         onClick={(e) => e.stopPropagation()}
       >
@@ -199,7 +199,7 @@ export function RecallDrillModal({
         {tab === "words" ? (
           <div className="mt-4">
             <p className="text-xs text-stone-500 dark:text-stone-400">
-              Ayah {focusAyah?.ayah_number} — recite from memory, THEN tap each slot to verify against
+              Ayah {focusAyah?.ayah_number} - recite from memory, THEN tap each slot to verify against
               the first-letter prompt.
             </p>
             <div dir="rtl" lang="ar" className="mt-3 flex flex-wrap gap-1.5">
@@ -259,7 +259,7 @@ export function RecallDrillModal({
             {selfGrade && (
               <div className="mt-4 flex items-center gap-2 text-sm text-teal-700 dark:text-teal-300">
                 <Check className="h-4 w-4" />
-                Self-assessed — {SELF_ASSESSMENTS.find((a) => a.id === selfGrade)?.label}.
+                Self-assessed - {SELF_ASSESSMENTS.find((a) => a.id === selfGrade)?.label}.
                 {isGuest ? "Sign in to save grades." : "Saved to your SRS queue."}
               </div>
             )}

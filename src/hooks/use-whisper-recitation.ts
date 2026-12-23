@@ -11,7 +11,7 @@ const SILENCE_FLUSH_MS = 420;
 const SOFT_SEGMENT_MS = 2600;
 const MAX_SEGMENT_MS = 8000;
 const DIP_MIN_MS = 180;
-const MIN_BLOB_BYTES = 700;
+const MIN_BLOB_BYTES = 1200;
 const VOICE_BITRATE_BPS = 32_000;
 
 function supportsMediaRecorder(): boolean {
@@ -129,13 +129,14 @@ export function useWhisperRecitation({
         }
         const data = (await res.json()) as { text?: string };
         if (sessionId !== sessionIdRef.current) return;
+        setError(null);
         const raw = (data.text ?? "").trim();
         const tokens = raw ? tokenizeTranscript(raw) : [];
         resolvedQueueRef.current.set(seq, tokens.length > 0 ? { tokens, raw } : null);
         drainOrderedQueue();
       } catch {
         if (sessionId === sessionIdRef.current) {
-          setError("Could not reach transcription service — check your connection.");
+          setError("Could not reach transcription service - check your connection.");
           resolvedQueueRef.current.set(seq, null);
           drainOrderedQueue();
         }

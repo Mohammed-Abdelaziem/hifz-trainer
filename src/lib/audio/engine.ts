@@ -21,7 +21,7 @@ export class AudioEngine {
   private pendingPlay = false;
   /**
    * Verse the user asked playback to start from (playFromVerse). Survives a
-   * play() that only queued pendingPlay — the Howl may still be loading — and
+   * play() that only queued pendingPlay - the Howl may still be loading - and
    * is consumed right before the audio actually starts.
    */
   private pendingVerseKey: string | null = null;
@@ -94,8 +94,8 @@ export class AudioEngine {
    * Howler's html5 audio emits no timeupdate events, so intrinsic hookups
    * ("play" on load and seekMs) only catch a verse change at play start and
    * while seeking. During smooth playback this must be called from the
-   * playback tick (see AudioSyncProvider) or the selection — which grades and
-   * highlights are keyed to — would stay pinned to the verse where playback
+   * playback tick (see AudioSyncProvider) or the selection - which grades and
+   * highlights are keyed to - would stay pinned to the verse where playback
    * began.
    */
   checkVerseChange() {
@@ -106,7 +106,7 @@ export class AudioEngine {
       // Per-verse repeat (surah-audio mode): the reciter just crossed from
       // verse A into the next verse while repeats are still owed, so rewind
       // into A instead of selecting B. Only the natural forward advance
-      // repeats — a user dragging the slider backwards must not snap them
+      // repeats - a user dragging the slider backwards must not snap them
       // forward again onto a verse they left deliberately.
       if (
         this.repeatTotal > 0 &&
@@ -192,7 +192,7 @@ export class AudioEngine {
     if (!url) return;
     // Deduped on the URL alone. Excluding "virtual" from this check meant a
     // load that had failed into virtual mode was retried on every subsequent
-    // effect run, each attempt creating another Howl — and with html5 audio
+    // effect run, each attempt creating another Howl - and with html5 audio
     // Howler only pools three Audio objects, so the pool was exhausted and it
     // began handing back objects that were still locked. Retry a virtual URL
     // only via an explicit load() with force, or a different URL.
@@ -360,7 +360,7 @@ export class AudioEngine {
         this.play();
         // A clip whose URL already failed earlier (or reselecting the same
         // word) skipped the load path entirely through the dedupe early-return,
-        // so no fallback timer was ever scheduled — in virtual mode the clip
+        // so no fallback timer was ever scheduled - in virtual mode the clip
         // promise then hung forever and every later clip stayed queued with the
         // transport stuck on "Pause". Schedule it from here so resolution is
         // guaranteed either way.
@@ -417,7 +417,7 @@ export class AudioEngine {
         const pos = this.nowMs();
         if (pos < t.start_ms || pos >= t.end_ms) {
           // seekMs also fires the verse-change callback, which re-selects the
-          // played verse in the store — a no-op, it is already the selection.
+          // played verse in the store - a no-op, it is already the selection.
           this.seekMs(t.start_ms);
         }
       }

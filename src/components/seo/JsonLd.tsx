@@ -8,7 +8,7 @@ export function JsonLd() {
   const webAppSchema = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    name: "Wholly Quran — Hifz Trainer",
+    name: "Wholly Quran - Hifz Trainer",
     url: SITE_URL,
     description:
       "Free Quran memorization platform with spaced-repetition scheduling, interactive word-by-word reader, and progress tracking.",

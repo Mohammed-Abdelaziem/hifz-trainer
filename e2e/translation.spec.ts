@@ -1,6 +1,6 @@
 import { test, expect, signIn } from "./fixtures";
 
-test.describe("Reader — verse translation", () => {
+test.describe("Reader - verse translation", () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page);
     await page.goto("/reader/1");

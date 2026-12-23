@@ -12,7 +12,7 @@ export async function GET() {
     // Distinct verse keys, not rows: a row per (userId, verseKey) is unique by
     // schema, but counting rows would still be the wrong question if the
     // schema ever relaxes. The corpus total anchors what "the whole Quran"
-    // means to THIS deployment — a partial-corpus environment (tests, staging)
+    // means to THIS deployment - a partial-corpus environment (tests, staging)
     // stays self-consistent instead of claiming a false remaining count.
     const [memorized, total] = await Promise.all([
       db.userMemoryState.count({ where: { userId: user.id, state: { not: "READ" } } }),

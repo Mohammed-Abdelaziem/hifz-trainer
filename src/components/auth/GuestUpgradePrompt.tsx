@@ -30,7 +30,7 @@ export function GuestUpgradePrompt() {
   return (
     <div className="mb-1 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
       <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-        You&apos;re in guest mode — memorization progress isn&apos;t saved.{" "}
+        You&apos;re in guest mode - memorization progress isn&apos;t saved.{" "}
         <Link href="/login" className="font-medium underline hover:text-amber-900 dark:hover:text-amber-100">
           Sign in
         </Link>{" "}

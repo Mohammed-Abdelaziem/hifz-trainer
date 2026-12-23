@@ -4,8 +4,8 @@
 // the scaled layout viewport and land in the page flow, so Playwright reports
 // verse rows/nav as intercepting pointer events (e2e reader specs).
 //
-// This spec measures the document width repeatedly — including AFTER
-// interactions and font/hydration settle — because an early sample reads clean
+// This spec measures the document width repeatedly - including AFTER
+// interactions and font/hydration settle - because an early sample reads clean
 // while the layout is still settling and passes a page that later overflows
 // (that false pass hid the bug in a previous CI run). It fails with the
 // culprit list, both to diagnose the flake and to guard against
@@ -77,7 +77,7 @@ test.describe("Mobile layout integrity", () => {
     await page.waitForTimeout(2500);
     reports.push(await measure(page, "t1-settled"));
 
-    // Phase 3: after real interactions — grading and toggling drill mode —
+    // Phase 3: after real interactions - grading and toggling drill mode -
     // which re-render the bottom sheet and toolbar.
     const good = page.getByRole("button", { name: "Good" });
     await good.click({ timeout: 10000 }).catch((e) => {

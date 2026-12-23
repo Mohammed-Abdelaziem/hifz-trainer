@@ -46,7 +46,7 @@ function eligibleWords(ayah: Ayah): { index: number; word: QuranWord }[] {
 
 /**
  * One round per selected verse. A verse without any eligible word (all
- * particles, or missing audio/words data) is skipped silently — better one
+ * particles, or missing audio/words data) is skipped silently - better one
  * fewer round than a blanked-out "?" the user cannot answer.
  */
 export function buildRounds(
@@ -75,7 +75,7 @@ export function buildRounds(
     if (candidates.length === 0) continue;
     const pick = candidates[Math.floor(rng() * candidates.length)];
     const distractors = [...distractorPool].filter((t) => t !== pick.word.text_uthmani);
-    // No distractor at all means the single "option" IS the answer — skip
+    // No distractor at all means the single "option" IS the answer - skip
     // rather than show a one-button question that cannot be missed.
     if (distractors.length < 1) continue;
     const distractorTexts = shuffle(distractors, rng).slice(
@@ -122,7 +122,7 @@ export function scoreQuiz(rounds: QuizRound[], chosen: (number | null)[]): QuizS
 
 /**
  * Quiz → SRS mapping for "save these results": what the user recalled maps
- * to a GOOD review, what they missed maps to AGAIN — exactly what grading
+ * to a GOOD review, what they missed maps to AGAIN - exactly what grading
  * those verses by hand would have produced.
  */
 export function gradeFor(result: QuizVerseResult): "GOOD" | "AGAIN" {

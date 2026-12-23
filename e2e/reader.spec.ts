@@ -52,7 +52,7 @@ test.describe("Reader", () => {
     });
     expect(
       unmark.ok(),
-      `unmark ${unmark.status()} — ${(await unmark.text()).slice(0, 200)}`
+      `unmark ${unmark.status()} - ${(await unmark.text()).slice(0, 200)}`
     ).toBe(true);
 
     await page.goto("/reader/112");

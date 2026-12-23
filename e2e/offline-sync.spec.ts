@@ -11,7 +11,7 @@ interface QueuedReview {
 
 /**
  * Best-effort read of the offline review queue (public/sw.js's store). The
- * promise always settles quickly — Playwright garbage-collects evaluate
+ * promise always settles quickly - Playwright garbage-collects evaluate
  * promises whose resolution depends on events it cannot see, so every branch
  * resolves within its own timer and callers tolerate the occasional miss.
  */
@@ -70,7 +70,7 @@ function readAllOnce(page: Page): Promise<Array<{ synced: boolean }>> {
               all.onsuccess = () => {
                 clearTimeout(bail);
                 // No filter: once the drain marks rows synced, the pending
-                // set is empty — only a full scan can observe the flip.
+                // set is empty - only a full scan can observe the flip.
                 resolve(all.result.map((item) => ({ synced: Boolean(item?.synced) })));
               };
               all.onerror = () => {
@@ -114,9 +114,9 @@ test.describe("Offline review queue", () => {
     await page.getByRole("button", { name: "Good" }).click();
 
     // handleGrade queues on navigator.onLine === false instead of attempting
-    // a dead fetch — the flash states what actually happened.
+    // a dead fetch - the flash states what actually happened.
     await expect(page.getByRole("status")).toContainText(
-      /\bOffline\b — review queued/
+      /\bOffline\b - review queued/
     );
 
     const queued = await readQueueOnce(page);
@@ -127,7 +127,7 @@ test.describe("Offline review queue", () => {
     // Background Sync events are permanently disabled in bundled headless
     // shells ("Background Sync is disabled." on sync.register), so the suite
     // nudges the worker through the same drain the "sync" handler runs:
-    // postMessage { type: "FORCE_SYNC" } → syncPendingReviews — the identical
+    // postMessage { type: "FORCE_SYNC" } → syncPendingReviews - the identical
     // queue → POST → markSynced → SYNC_* postMessage path. In regular
     // browsers the app's own review-sync registration covers this; the hook
     // is what makes the drain deterministic in CI.
@@ -138,7 +138,7 @@ test.describe("Offline review queue", () => {
     );
 
     // sw.js posts SYNC_COMPLETED (postMessage) only after fetch + markSynced
-    // settle for every queued item — the reader renders an emerald ✓ until the
+    // settle for every queued item - the reader renders an emerald ✓ until the
     // 3s SYNC_STATUS_RESET_MS timer hides it, so expect()'s polling catches it.
     await expect(page.locator("span.text-emerald-500:has-text('✓')")).toBeVisible({
       timeout: 25_000,

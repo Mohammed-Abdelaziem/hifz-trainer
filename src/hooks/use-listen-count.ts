@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
  * How many times this ayah has been listened to, across all sessions
  * (server-side readCount from /api/reading). One small request per
  * selection change. The count is null while loading, on failure, offline,
- * or signed out — and the entry is keyed by verse, so crossing to another
+ * or signed out - and the entry is keyed by verse, so crossing to another
  * ayah internally still derives null without a synchronous reset.
  */
 export function useListenCount(verseKey: string | null | undefined, enabled: boolean): number | null {

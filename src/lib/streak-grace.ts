@@ -2,8 +2,8 @@
  * Derived streak with a built-in "freeze": the ledger forgiveness rule.
  *
  * The stored user.currentStreak (src/lib/server/hifz-service computeStreak)
- * is increment-only, so a single missed midnight — a sick day, travel, a
- * Sunday without the phone — wipes a months-long run. Freezing properly
+ * is increment-only, so a single missed midnight - a sick day, travel, a
+ * Sunday without the phone - wipes a months-long run. Freezing properly
  * would need persistence (spent-shield counters), which this deployment
  * cannot migrate safely (Prisma CLI cannot parse the pooled DATABASE_URL).
  *
@@ -15,7 +15,7 @@
  * Truncation: pass `windowStartKey` as the earliest day the caller actually
  * fetched; if the run is still alive when the walk reaches that bound, the
  * run may extend further back and the caller should prefer its wider view
- * (the stored counter) — derived output alone would under-count.
+ * (the stored counter) - derived output alone would under-count.
  */
 
 export interface DerivedStreak {
@@ -29,7 +29,7 @@ export interface DerivedStreak {
 /**
  * days: unique UTC "yyyy-mm-dd" keys of any activity (review or read),
  * sorted ascending. todayKey: the anchor day ("yyyy-mm-dd"). An inactive
- * today does NOT break the run — the day is still open.
+ * today does NOT break the run - the day is still open.
  */
 export function deriveStreak(
   days: string[],
@@ -38,7 +38,7 @@ export function deriveStreak(
 ): DerivedStreak {
   const set = new Set(days);
   const sorted = [...set].sort();
-  // No explicit bound: the oldest observed activity day acts as one — the
+  // No explicit bound: the oldest observed activity day acts as one - the
   // caller fetched what it fetched, and anything before it is unknown.
   const windowStart = windowStartKey ?? sorted[0] ?? todayKey;
 

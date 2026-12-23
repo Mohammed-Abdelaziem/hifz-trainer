@@ -582,7 +582,7 @@ function alignFlowPhrase(
  * - `allowStop`: true for finalized speech segments, false for live interim
  *   transcripts (reveals matching words immediately without interrupting).
  * - `mode`:
- *    - `"flow"` (default): full-phrase sequence alignment — never throws away
+ *    - `"flow"` (default): full-phrase sequence alignment - never throws away
  *      correct words after a single STT glitch; highlights any missed word and
  *      keeps advancing.
  *    - `"strict"`: stops immediately on the first wrong word until repeated.
@@ -696,7 +696,7 @@ export function applySpokenTokens(
       continue;
     }
 
-    // 5. Unmatched word — only stop/penalize on finalized segments
+    // 5. Unmatched word - only stop/penalize on finalized segments
     if (opts.allowStop) {
       // Ignore immediate echo of the last 1–2 matched words (common with chunk overlap
       // or when a reciter pauses and repeats the previous word to regain flow)
@@ -714,7 +714,7 @@ export function applySpokenTokens(
         spoken: token,
         kind: "wrong",
       };
-      // Stop here — do not advance cursor so the reciter can repeat correctly
+      // Stop here - do not advance cursor so the reciter can repeat correctly
       break;
     }
   }

@@ -27,7 +27,7 @@ beforeEach(() => {
   (getDb as ReturnType<typeof vi.fn>).mockResolvedValue(db);
 });
 
-describe("findOrCreateOAuthUser — password-account linking guard", () => {
+describe("findOrCreateOAuthUser - password-account linking guard", () => {
   it("refuses to sign a provider identity into an email-matched password account", async () => {
     db.user.findUnique.mockResolvedValue({ id: "victim", email: "a@b.co", passwordHash: "x" });
 

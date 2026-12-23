@@ -6,7 +6,7 @@ import { SITE_URL } from "@/lib/server/site-url";
 import { QuranReader } from "@/components/quran/QuranReader";
 
 export const metadata: Metadata = {
-  title: "Read Quran Online — Full Arabic Text with Translations",
+  title: "Read Quran Online - Full Arabic Text with Translations",
   description:
     "Read, listen, and explore the Holy Quran with word-by-word Arabic text, English translations, and tafsir. Choose from 10 reciters including Mishary Alafasy and Abdul Basit.",
   keywords: [
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     "quran reciters",
   ],
   openGraph: {
-    title: "Read Quran Online — Wholly Quran",
+    title: "Read Quran Online - Wholly Quran",
     description:
       "Read, listen, and explore the Holy Quran with word-by-word Arabic text, English translations, and tafsir.",
     url: `${SITE_URL}/quran`,
@@ -59,7 +59,7 @@ export default async function QuranPage(props: Props) {
         first = null;
       }
     }
-    // redirect() throws by design — keep it outside the try above.
+    // redirect() throws by design - keep it outside the try above.
     if (first) redirect(`/quran?surah=${first.surahId}&verse=${first.verseKey}`);
     redirect("/quran?surah=1");
   }
@@ -70,7 +70,7 @@ export default async function QuranPage(props: Props) {
       items.map(({ id, name_simple, ayah_count }) => ({ id, name_simple, ayah_count }))
     );
   } catch {
-    // DB unavailable — use empty nav
+    // DB unavailable - use empty nav
   }
 
   let surah = null;

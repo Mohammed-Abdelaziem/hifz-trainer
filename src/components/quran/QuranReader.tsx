@@ -20,7 +20,7 @@ import { LiveWordsContext } from "@/components/reader/live-words-context";
 interface QuranReaderProps {
   surah: SurahBundle;
   initialVerseKey?: string;
-  /** `?play=1` — the previous surah finished and handed playback here. */
+  /** `?play=1` - the previous surah finished and handed playback here. */
   autoPlay?: boolean;
   availableSurahs: { id: number; name_simple: string; ayah_count: number }[];
 }
@@ -69,7 +69,7 @@ export function QuranReader({ surah, initialVerseKey, autoPlay, availableSurahs 
 
   // Autoplay pass-through: engine.play() while the surah file is still
   // loading parks playback into pendingPlay until the Howl fires its load
-  // event, so starting before the audio is ready is safe. Consumed once —
+  // event, so starting before the audio is ready is safe. Consumed once -
   // later engine loads (reciter switch) may not re-trigger it.
   const autoPlayConsumed = useRef(false);
   useEffect(() => {

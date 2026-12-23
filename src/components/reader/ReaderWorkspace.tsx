@@ -102,7 +102,7 @@ export function ReaderWorkspace({
 
   // Only initialize selection when the surah or ?verse= query actually changes.
   // router.refresh() after grading/marking known passes a new `surah` object
-  // reference for the same surah.id — depending on `surah` directly yanked the
+  // reference for the same surah.id - depending on `surah` directly yanked the
   // user back to ayah 1 after every single grade or known-mark!
   const lastInitKeyRef = useRef<string | null>(null);
   useEffect(() => {

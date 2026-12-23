@@ -7,7 +7,7 @@ interface UseMediaSessionOptions {
   engine: AudioEngine;
   /** Mirrored into playbackState so the OS shows the right play/pause icon. */
   playing: boolean;
-  /** Surah display name — becomes the OS player's track title. */
+  /** Surah display name - becomes the OS player's track title. */
   surahName: string;
   /** Currently selected/sung verse key ("2:255"), shown as the artist line. */
   verseKey: string | null;
@@ -47,7 +47,7 @@ export function useMediaSession({ engine, playing, surahName, verseKey }: UseMed
       try {
         ms.setActionHandler(action, handler);
       } catch {
-        // Action unsupported on this browser — skip it.
+        // Action unsupported on this browser - skip it.
       }
     };
     bind("play", () => engine.play());

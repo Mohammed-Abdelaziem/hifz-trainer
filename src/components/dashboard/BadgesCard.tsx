@@ -9,7 +9,7 @@ function AchievementChip({ a }: { a: Achievement }) {
   if (a.earned) {
     return (
       <div
-        title={`${a.description} — unlocked`}
+        title={`${a.description} - unlocked`}
         className="flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200"
       >
         <span aria-hidden>{a.emoji}</span>
@@ -20,7 +20,7 @@ function AchievementChip({ a }: { a: Achievement }) {
   const pct = a.progress ? Math.min(100, Math.round((a.progress.current / a.progress.target) * 100)) : 0;
   return (
     <div
-      title={`${a.description} — ${a.progress?.current ?? 0}/${a.progress?.target ?? a.target}`}
+      title={`${a.description} - ${a.progress?.current ?? 0}/${a.progress?.target ?? a.target}`}
       className="flex items-center gap-1.5 rounded-full border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs text-stone-400 dark:border-stone-700 dark:bg-stone-800/50 dark:text-stone-500"
     >
       <span aria-hidden className="opacity-40 grayscale">

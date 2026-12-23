@@ -7,7 +7,7 @@ vi.mock("@/lib/db", () => ({
 import { getSurahBundle, getAvailableSurahs } from "@/lib/quran/api";
 import { getDb } from "@/lib/db";
 
-describe("quran/api — getSurahBundle", () => {
+describe("quran/api - getSurahBundle", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.restoreAllMocks();
@@ -332,7 +332,7 @@ describe("quran/api — getSurahBundle", () => {
   });
 });
 
-describe("quran/api — getAvailableSurahs", () => {
+describe("quran/api - getAvailableSurahs", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

@@ -45,7 +45,7 @@ export function GoalRing({ streak }: { streak: StreakInfo }) {
         </div>
         <p className="text-xs leading-relaxed text-stone-500 dark:text-stone-400">
           {streak.todayReviewed >= streak.dailyTargetCount
-            ? "Target reached — every review now strengthens Manzil."
+            ? "Target reached - every review now strengthens Manzil."
             : `${streak.dailyTargetCount - streak.todayReviewed} more review${streak.dailyTargetCount - streak.todayReviewed === 1 ? "" : "s"} to close today's target.`}
         </p>
       </div>
@@ -74,7 +74,7 @@ export function StreakCard({ streak }: { streak: StreakInfo }) {
             forgiveness reads as a feature, not as silent reconciliation. */}
         {streak.graceUsed && (
           <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-medium text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
-            <span aria-hidden>❄️</span> Freeze used — one missed day bridged
+            <span aria-hidden>❄️</span> Freeze used - one missed day bridged
           </p>
         )}
       </div>

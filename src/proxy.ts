@@ -34,7 +34,7 @@ function checkInMemoryRateLimit(key: string, limit: number, windowMs: number): b
   return true;
 }
 
-// The map is keyed by client IP and never expired on its own — every unique
+// The map is keyed by client IP and never expired on its own - every unique
 // address (IPv6 makes minting them cheap for an attacker) accumulated a live
 // entry until the process restarted. Evict expired windows and, if all are
 // still live, drop the oldest half.
@@ -245,7 +245,7 @@ export async function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
-// /signup doesn't exist as a route — signup is a tab on /login — so matching
+// /signup doesn't exist as a route - signup is a tab on /login - so matching
 // it only wired the limiter to a path nothing can hit.
 export const config = {
   matcher: ["/login", "/api/:path*"],

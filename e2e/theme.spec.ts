@@ -6,7 +6,7 @@ import { expect, test } from "./fixtures";
 // dark: utility in the app keys on.
 //
 // The toggle cycles light → dark → system, and Playwright's default color
-// scheme is light — so the page starts in system mode resolved to light, and
+// scheme is light - so the page starts in system mode resolved to light, and
 // reaching dark takes two clicks.
 test.describe("Theme", () => {
   test("toggles to dark, survives a reload, and responds to Settings", async ({ page }) => {

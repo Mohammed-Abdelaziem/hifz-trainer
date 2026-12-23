@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     if (!surah) return { title: "Surah not found" };
 
     const revelation = REVELATION_LABEL[surah.revelation_place] ?? surah.revelation_place;
-    const title = `${surah.name_simple} (${surah.name_arabic}) — Surah ${surah.id}`;
+    const title = `${surah.name_simple} (${surah.name_arabic}) - Surah ${surah.id}`;
     const description = `Read and memorize Surah ${surah.name_simple}, the ${surah.english_name} (${revelation}). ${surah.ayah_count} ayahs with word-by-word Arabic text, English translation, and spaced-repetition memorization tools.`;
 
     return {
@@ -39,12 +39,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         "spaced repetition quran",
       ],
       openGraph: {
-        title: `${surah.name_simple} — Wholly Quran`,
+        title: `${surah.name_simple} - Wholly Quran`,
         description,
         url: `${SITE_URL}/reader/${surah.id}`,
       },
       twitter: {
-        title: `${surah.name_simple} — Wholly Quran`,
+        title: `${surah.name_simple} - Wholly Quran`,
         description,
       },
     };
@@ -58,7 +58,7 @@ export default async function ReaderPage(props: Props) {
   try {
     user = await getSessionUser();
   } catch {
-    // DB unavailable — continue as anonymous
+    // DB unavailable - continue as anonymous
   }
 
   const [{ surahId }, searchParams] = await Promise.all([

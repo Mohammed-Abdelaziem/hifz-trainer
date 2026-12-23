@@ -71,7 +71,7 @@ export function useAudioEngine({
       // In surah-audio mode the engine just played the whole-surah MP3, so
       // verse-clip continuous logic must not run against a ended surah file
       // (it would "advance" to the next verse and leave the transport stuck).
-      // surahAudioMode lives in the deps below, so this read is never stale —
+      // surahAudioMode lives in the deps below, so this read is never stale -
       // the /quran route flips it on right after mount.
       if (surahAudioMode) {
         onSurahEndRef.current?.();
@@ -164,7 +164,7 @@ export function useAudioEngine({
    * reciter is playing, tapping an ayah (or the grading flow advancing)
    * drags the audio to the verse the reader now has selected. The engine's
    * own verse-crossing callback keeps selection following playback, so this
-   * only fires the other way — when the store's selection moves off the
+   * only fires the other way - when the store's selection moves off the
    * verse currently being sung.
    */
   useEffect(() => {

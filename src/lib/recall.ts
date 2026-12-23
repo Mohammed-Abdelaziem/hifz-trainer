@@ -5,10 +5,10 @@ import type { Ayah } from "@/types/quran";
  *
  * Two drills test the two hifz failure modes that masking alone cannot:
  *
- *  1. "Word by word" — the user recites a single ayah from memory while the
+ *  1. "Word by word" - the user recites a single ayah from memory while the
  *     UI shows only first-letter prompts; every tapped slot reveals one
  *     word. Scoring is self-assessment, mapped onto SRS grades.
- *  2. "What comes next?" — continuity. The UI shows the END of ayah N and
+ *  2. "What comes next?" - continuity. The UI shows the END of ayah N and
  *     four candidate OPENINGS for ayah N+1 (one correct, drawn from the
  *     rest of the selection). Fluent single-verse recitation tends to
  *     break at verse boundaries; this drill targets exactly that seam.
@@ -25,7 +25,7 @@ export function firstPrompt(text: string): string {
 export interface WordSlot {
   wordId: string;
   prompt: string;
-  /** Only in build output for tests/ARIA — never rendered before reveal. */
+  /** Only in build output for tests/ARIA - never rendered before reveal. */
   text: string;
 }
 
@@ -97,7 +97,7 @@ function shuffle<T>(items: T[], rng: () => number): T[] {
 /**
  * One round per consecutive surah seam: ayah N's tail against ayah N+1's
  * opening. Distractors are openings of other verses in the same surah, so
- * a wrong pick still sounds "close" — harder than random vocabulary noise.
+ * a wrong pick still sounds "close" - harder than random vocabulary noise.
  * A verse whose opening is too short for options is skipped (the seam that
  * uses it stops being tested, like quiz verses with no eligible words).
  */

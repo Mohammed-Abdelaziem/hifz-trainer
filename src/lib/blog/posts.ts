@@ -20,7 +20,7 @@ interface ParsedPost extends BlogPost {
 /**
  * Posts live as plain markdown with frontmatter in content/blog/, so future
  * posts are content PRs instead of TypeScript edits. Everything below parses
- * at import time — the blog pages and sitemap consume the same sync API as
+ * at import time - the blog pages and sitemap consume the same sync API as
  * before (BLOG_POSTS, getPostBySlug, getAllSlugs).
  *
  * The directory must be shipped to the server: next.config.ts declares it in
@@ -104,7 +104,7 @@ function loadPosts(): BlogPost[] {
     // An empty blog here means the content directory did not make it onto
     // the server (usually an outputFileTracingIncludes gap in
     // next.config.ts). Dropping this error silently would silently take the
-    // blog and sitemap down — surface it so builds catch the miss.
+    // blog and sitemap down - surface it so builds catch the miss.
     console.warn("[blog] unable to read content/blog:", err);
     return [];
   }

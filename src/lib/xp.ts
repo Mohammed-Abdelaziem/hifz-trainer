@@ -1,5 +1,5 @@
 /**
- * XP economy for review grades. Fully derived from the ReviewLog ledger —
+ * XP economy for review grades. Fully derived from the ReviewLog ledger -
  * no schema change, idempotent, and self-healing if a row is imported late:
  * today's totals are always recomputed from the durable log rows, never
  * accumulated in a mutable counter.
@@ -28,7 +28,7 @@ export interface XpLevel {
 
 /**
  * Entering level n+1 costs 25·n² XP: L2 at 25, L3 at 100, L4 at 225,
- * L5 at 400 — quadratic so upgrades keep arriving but late levels still
+ * L5 at 400 - quadratic so upgrades keep arriving but late levels still
  * feel earned for a multi-year hifz journey. `xpForLevel(n)` yields the
  * cumulative XP that starts level n.
  */

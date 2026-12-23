@@ -3,7 +3,7 @@ import Link from "next/link";
 import { WifiOff } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Offline — Hifz Trainer",
+  title: "Offline - Hifz Trainer",
 };
 
 export default function OfflinePage() {
@@ -14,8 +14,8 @@ export default function OfflinePage() {
       </span>
       <h1 className="mt-6 text-xl font-bold">You are offline</h1>
       <p className="mt-2 text-sm leading-relaxed text-stone-500 dark:text-stone-400">
-        New pages need a connection, but anything you studied before — verses you opened,
-        their audio and word data — is available from cache. Try reloading a surah you
+        New pages need a connection, but anything you studied before - verses you opened,
+        their audio and word data - is available from cache. Try reloading a surah you
         recently visited.
       </p>
       <Link

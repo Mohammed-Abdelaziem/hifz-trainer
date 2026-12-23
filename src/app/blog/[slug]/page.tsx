@@ -64,7 +64,7 @@ function renderMarkdown(content: string): string {
     '<blockquote class="border-l-4 border-amber-400 pl-4 italic text-stone-600 dark:text-stone-300">$1</blockquote>'
   );
 
-  // Tables — wrap in <table>
+  // Tables - wrap in <table>
   html = html.replace(
     /((?:^\|.+\|$\n?)+)/gm,
     (block) => {
@@ -84,7 +84,7 @@ function renderMarkdown(content: string): string {
     }
   );
 
-  // Lists — real markdown conversion. List items never existed as <li> before
+  // Lists - real markdown conversion. List items never existed as <li> before
   // this step, so the previous wrappers keyed on <li> were dead code: "- item"
   // lines went straight to the <br /> pass as plain text and numbered steps
   // rendered as flat "1. … 2. …" lines with no list semantics.
@@ -123,7 +123,7 @@ function renderMarkdown(content: string): string {
   // Horizontal rule
   html = html.replace(/^---+$/gm, '<hr class="my-6 border-stone-200 dark:border-stone-700" />');
 
-  // Paragraphs — wrap non-block chunks in <p> rather than emitting unmatched </p><p> tags.
+  // Paragraphs - wrap non-block chunks in <p> rather than emitting unmatched </p><p> tags.
   return html
     .split(/\n{2,}/)
     .map((block) => {

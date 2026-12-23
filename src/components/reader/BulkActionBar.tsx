@@ -17,7 +17,7 @@ export function BulkActionBar({
   onProgressChange,
   onQuiz,
 }: {
-  /** Every verse key of the current surah — powers the "Select all" affordance. */
+  /** Every verse key of the current surah - powers the "Select all" affordance. */
   allKeys: string[];
   /** Guests keep exploring: taps flash a sign-in hint instead of a request. */
   isGuest?: boolean;
@@ -73,13 +73,13 @@ export function BulkActionBar({
         }
       }
       if (ok === count) onResult(`Marked ${ok} verses known`);
-      else if (ok === 0) onResult("Could not save verses as known — please try again");
-      else onResult(`Marked ${ok} of ${count} known — retry the rest`);
+      else if (ok === 0) onResult("Could not save verses as known - please try again");
+      else onResult(`Marked ${ok} of ${count} known - retry the rest`);
       clearBulkSelection();
       // The header progress chip is server-rendered data.
       if (ok > 0) onProgressChange();
     } catch {
-      onResult("Could not reach the server — selection kept");
+      onResult("Could not reach the server - selection kept");
     } finally {
       setBusy(false);
     }
@@ -112,12 +112,12 @@ export function BulkActionBar({
         }
       }
       if (ok === count) onResult(`Added ${ok} verses to Sabaq`);
-      else if (ok === 0) onResult("Could not add verses to Sabaq — please try again");
-      else onResult(`Added ${ok} of ${count} — retry the rest`);
+      else if (ok === 0) onResult("Could not add verses to Sabaq - please try again");
+      else onResult(`Added ${ok} of ${count} - retry the rest`);
       clearBulkSelection();
       if (ok > 0) onProgressChange();
     } catch {
-      onResult("Could not reach the server — selection kept");
+      onResult("Could not reach the server - selection kept");
     } finally {
       setBusy(false);
     }

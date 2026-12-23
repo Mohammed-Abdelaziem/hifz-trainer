@@ -108,7 +108,7 @@ export function TaskQueueTabs({
             {i < TABS.length - 1 && <ArrowRight className="h-3 w-3" />}
           </span>
         ))}
-        <span className="ml-1">— verses flow from left to right as they strengthen</span>
+        <span className="ml-1">- verses flow from left to right as they strengthen</span>
       </div>
 
       {/* Tabs */}
@@ -160,7 +160,7 @@ export function TaskQueueTabs({
             {meta.arabic}
           </span>
           <span className={cn("text-sm font-semibold", meta.accent)}>
-            {meta.label} — {meta.description}
+            {meta.label} - {meta.description}
           </span>
         </div>
         <p className="text-xs text-stone-500 dark:text-stone-400">
@@ -188,7 +188,7 @@ export function TaskQueueTabs({
                   {active === "sabaq" &&
                     (isGuest
                       ? "Sign in to add verses to your plan."
-                      : "No new verses yet — add some with “Add to Sabaq” above.")}
+                      : "No new verses yet - add some with “Add to Sabaq” above.")}
                   {active === "sabqi" && "No recent verses due for review. They'll appear here as you memorise new ones."}
                   {active === "manzil" && "No long-term verses due. They'll appear here as your sabqi verses mature."}
                 </p>

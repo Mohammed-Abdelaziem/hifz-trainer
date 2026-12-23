@@ -151,7 +151,7 @@ export function SiteHeader({ isGuest }: { isGuest?: boolean }) {
           className="flex items-center justify-center gap-1.5 border-t border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 sm:hidden dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
         >
           <WifiOff className="h-3 w-3" />
-          Offline — reviews will sync when you reconnect
+          Offline - reviews will sync when you reconnect
         </div>
       )}
       {mobileSearchOpen && (

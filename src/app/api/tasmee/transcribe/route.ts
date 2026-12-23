@@ -5,6 +5,9 @@ export const preferredRegion = "iad1";
 
 const MAX_AUDIO_BYTES = 5 * 1024 * 1024; // 5 MB
 const NO_SPEECH_CUTOFF = 0.78;
+const HF_COOLDOWN_MS = 60_000;
+
+let hfCooldownUntil = 0;
 
 /** Known Whisper Arabic subtitle/silence hallucinations to discard. */
 const HALLUCINATION_PATTERNS = [
@@ -38,10 +41,14 @@ interface WhisperVerboseResponse {
  * (e.g. HuggingFace Tarteel cold-starting with 503) is temporarily unavailable,
  * we seamlessly fall back to Groq/OpenAI without interrupting the reciter.
  */
-function resolveProviders(): WhisperProvider[] {
+function resolveProviders(includeCoolingDown = false): WhisperProvider[] {
   const providers: WhisperProvider[] = [];
   const hfToken = process.env.HF_TOKEN?.trim();
-  if (hfToken) {
+  const groqKey = process.env.GROQ_API_KEY?.trim();
+  const openaiKey = process.env.OPENAI_API_KEY?.trim();
+  const hasFallback = Boolean(groqKey || openaiKey);
+
+  if (hfToken && (includeCoolingDown || !hasFallback || Date.now() >= hfCooldownUntil)) {
     providers.push({
       name: "tarteel-hf",
       endpoint:
@@ -50,7 +57,6 @@ function resolveProviders(): WhisperProvider[] {
       apiKey: hfToken,
     });
   }
-  const groqKey = process.env.GROQ_API_KEY?.trim();
   if (groqKey) {
     providers.push({
       name: "groq",
@@ -61,7 +67,6 @@ function resolveProviders(): WhisperProvider[] {
       apiKey: groqKey,
     });
   }
-  const openaiKey = process.env.OPENAI_API_KEY?.trim();
   if (openaiKey) {
     providers.push({
       name: "openai",
@@ -93,18 +98,19 @@ function cleanWhisperText(data: WhisperVerboseResponse): string {
 async function callProvider(
   provider: WhisperProvider,
   audio: Blob,
-  mime: string,
+  baseMime: string,
   ext: string,
   safeContext: string
 ): Promise<{ ok: true; text: string } | { ok: false; status: number }> {
   let res: Response;
   if (provider.name === "tarteel-hf") {
     const audioBytes = await audio.arrayBuffer();
+    // Strip ";codecs=opus" because HF Inference Router rejects parameterized MIME types.
     res = await fetch(provider.endpoint, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${provider.apiKey}`,
-        "Content-Type": mime,
+        "Content-Type": baseMime,
       },
       body: audioBytes,
       signal: AbortSignal.timeout(12_000),
@@ -131,6 +137,9 @@ async function callProvider(
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
     console.error(`[/api/tasmee/transcribe] ${provider.name} HTTP ${res.status}:`, detail.slice(0, 300));
+    if (provider.name === "tarteel-hf" && [404, 410, 415, 503].includes(res.status)) {
+      hfCooldownUntil = Date.now() + HF_COOLDOWN_MS;
+    }
     return { ok: false, status: res.status };
   }
 
@@ -138,9 +147,22 @@ async function callProvider(
   return { ok: true, text: cleanWhisperText(data) };
 }
 
+function errorMessageForStatus(status: number): string {
+  if (status === 429) {
+    return "Voice service rate limit reached. Pause a few seconds and try again.";
+  }
+  if (status === 401 || status === 403) {
+    return "Voice API key was rejected. Check HF_TOKEN or GROQ_API_KEY in Vercel.";
+  }
+  if (status === 503) {
+    return "Voice AI model is warming up. Please try again in a few seconds.";
+  }
+  return `Transcription service error (HTTP ${status}). Please try again.`;
+}
+
 /** Reports whether server-side Whisper transcription is configured. */
 export async function GET() {
-  const providers = resolveProviders();
+  const providers = resolveProviders(true);
   return Response.json({
     configured: providers.length > 0,
     provider: providers[0]?.name ?? null,
@@ -152,7 +174,7 @@ export async function GET() {
  * (HuggingFace), Groq Whisper, or OpenAI Whisper with automatic failover.
  */
 export async function POST(req: Request) {
-  const providers = resolveProviders();
+  const providers = resolveProviders(false);
 
   // Overlap session verification with multipart parsing to shave latency off
   // every recitation chunk.
@@ -182,8 +204,14 @@ export async function POST(req: Request) {
     return Response.json({ error: "Audio clip exceeds 5 MB limit" }, { status: 413 });
   }
 
-  const mime = audio.type || "audio/webm";
-  const ext = mime.includes("mp4") ? "mp4" : mime.includes("ogg") ? "ogg" : mime.includes("wav") ? "wav" : "webm";
+  const baseMime = (audio.type || "audio/webm").split(";")[0].trim() || "audio/webm";
+  const ext = baseMime.includes("mp4")
+    ? "mp4"
+    : baseMime.includes("ogg")
+      ? "ogg"
+      : baseMime.includes("wav")
+        ? "wav"
+        : "webm";
 
   const contextRaw = formData.get("context");
   const safeContext =
@@ -194,11 +222,11 @@ export async function POST(req: Request) {
   let lastStatus = 502;
   for (const provider of providers) {
     try {
-      const outcome = await callProvider(provider, audio, mime, ext, safeContext);
+      const outcome = await callProvider(provider, audio, baseMime, ext, safeContext);
       if (outcome.ok) {
         return Response.json({ ok: true, text: outcome.text, provider: provider.name });
       }
-      lastStatus = outcome.status === 429 ? 429 : 502;
+      lastStatus = outcome.status;
     } catch (err) {
       console.error(`[/api/tasmee/transcribe] ${provider.name} failed:`, err);
       lastStatus = 502;
@@ -206,7 +234,7 @@ export async function POST(req: Request) {
   }
 
   return Response.json(
-    { error: "Transcription service returned an error — please try again" },
-    { status: lastStatus }
+    { error: errorMessageForStatus(lastStatus) },
+    { status: lastStatus === 429 ? 429 : 502 }
   );
 }

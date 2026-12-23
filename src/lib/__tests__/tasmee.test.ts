@@ -197,7 +197,7 @@ describe("tasmee recitation engine", () => {
     state = applySpokenTokens(words, state, tokenizeTranscript("ذلك الكتاب"), { allowStop: true });
     expect(state.cursor).toBe(2);
 
-    // Chunk overlap repeats the last 2 words before continuing — should not trigger a mistake
+    // Chunk overlap repeats the last 2 words before continuing - should not trigger a mistake
     state = applySpokenTokens(words, state, tokenizeTranscript("ذلك الكتاب لا ريب"), {
       allowStop: true,
     });

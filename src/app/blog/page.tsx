@@ -5,7 +5,7 @@ import { Calendar, Clock, ArrowRight } from "lucide-react";
 import { SITE_URL } from "@/lib/server/site-url";
 
 export const metadata: Metadata = {
-  title: "Blog — Quran Memorization Tips & Guides",
+  title: "Blog - Quran Memorization Tips & Guides",
   description:
     "Expert tips on Quran memorization, tajweed rules, hifz schedules, and reviews of the best Quran apps. Start your memorization journey with confidence.",
   keywords: [
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     "islamic learning",
   ],
   openGraph: {
-    title: "Blog — Wholly Quran",
+    title: "Blog - Wholly Quran",
     description:
       "Expert tips on Quran memorization, tajweed rules, and hifz schedules.",
     url: `${SITE_URL}/blog`,

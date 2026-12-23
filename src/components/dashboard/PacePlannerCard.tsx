@@ -60,7 +60,7 @@ export function PacePlannerCard() {
   const dateValue = targetMs ? new Date(targetMs).toISOString().slice(0, 10) : "";
 
   function statusText(s: PaceStats) {
-    if (s.remaining === 0) return "Khatam — the whole corpus is marked memorized.";
+    if (s.remaining === 0) return "Khatam - the whole corpus is marked memorized.";
     if (s.perDay === null) return "Pick a target date to see the pace you need.";
     const week = s.perWeek ?? 0;
     return `About ${s.perDay} verse${s.perDay === 1 ? "" : "s"} per day (${week} per week) to finish by the target date.`;

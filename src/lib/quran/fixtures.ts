@@ -54,7 +54,7 @@ export const FIXTURE_SURAHS: Record<number, SurahBundle> = {
           ["الرَّحِيمِ", "the Most Merciful", "ر ح م"],
         ],
         tafsir:
-          "The Basmalah opens the surah: every recitation begins by invoking Allah's name, which encompasses His mercy — ar-Rahman denoting the universal mercy embracing all creation, ar-Raheem the special mercy for the believers.",
+          "The Basmalah opens the surah: every recitation begins by invoking Allah's name, which encompasses His mercy - ar-Rahman denoting the universal mercy embracing all creation, ar-Raheem the special mercy for the believers.",
         translation:
           "In the name of Allah, the Entirely Merciful, the Especially Merciful.",
       },
@@ -67,7 +67,7 @@ export const FIXTURE_SURAHS: Record<number, SurahBundle> = {
           ["الْعَالَمِينَ", "of the worlds", "ع ل م"],
         ],
         tafsir:
-          "Hamd combines praise with love and reverence. Rabb (Lord) means the Owner, Sustainer and Nurturer of all existence; 'alameen comprises everything besides Allah — mankind, jinn, angels and all created realms.",
+          "Hamd combines praise with love and reverence. Rabb (Lord) means the Owner, Sustainer and Nurturer of all existence; 'alameen comprises everything besides Allah - mankind, jinn, angels and all created realms.",
         translation: "[All] praise is [due] to Allah, Lord of the worlds -",
       },
       {
@@ -111,7 +111,7 @@ export const FIXTURE_SURAHS: Record<number, SurahBundle> = {
           ["الْمُسْتَقِيمَ", "the straight", "ق و م"],
         ],
         tafsir:
-          "Hidayah here means both the knowledge of the truth and the steadfastness upon it. As-sirat al-mustaqim is the clear path leading straight to Allah's pleasure — Islam itself.",
+          "Hidayah here means both the knowledge of the truth and the steadfastness upon it. As-sirat al-mustaqim is the clear path leading straight to Allah's pleasure - Islam itself.",
         translation: "Guide us to the straight path -",
       },
       {
@@ -152,7 +152,7 @@ export const FIXTURE_SURAHS: Record<number, SurahBundle> = {
           ["أَحَدٌ", "the One", "ء ح د"],
         ],
         tafsir:
-          "Commanded to answer the question about his Lord's identity, the Prophet ﷺ declares: He is Allah, uniquely One — ahad negating plurality, partners, likeness and composition.",
+          "Commanded to answer the question about his Lord's identity, the Prophet ﷺ declares: He is Allah, uniquely One - ahad negating plurality, partners, likeness and composition.",
         translation: 'Say, "He is Allah, [who is] One,',
       },
       {
@@ -162,7 +162,7 @@ export const FIXTURE_SURAHS: Record<number, SurahBundle> = {
           ["الصَّمَدُ", "the Eternal Refuge", "ص م د"],
         ],
         tafsir:
-          "As-Samad: the Master who is perfect in every attribute, sought by all creation in their needs, while He needs none — neither eating, drinking, sleeping nor progeny.",
+          "As-Samad: the Master who is perfect in every attribute, sought by all creation in their needs, while He needs none - neither eating, drinking, sleeping nor progeny.",
         translation: "Allah, the Eternal Refuge.",
       },
       {
@@ -187,7 +187,7 @@ export const FIXTURE_SURAHS: Record<number, SurahBundle> = {
           ["أَحَدٌ", "anyone", "ء ح د"],
         ],
         tafsir:
-          "Kufuwan ahad: absolutely no one resembles Him in essence, attributes or deeds. This surah equals one third of the Qur'an because it encapsulates Tawhid — the central message every other theme serves.",
+          "Kufuwan ahad: absolutely no one resembles Him in essence, attributes or deeds. This surah equals one third of the Qur'an because it encapsulates Tawhid - the central message every other theme serves.",
         translation: "Nor is there to Him any equivalent.",
       },
     ]

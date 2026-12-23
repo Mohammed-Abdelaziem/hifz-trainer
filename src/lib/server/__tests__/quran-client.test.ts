@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { fetchVersesByChapter } from "../quran-client";
 
-describe("quran-client — fetchVersesByChapter", () => {
+describe("quran-client - fetchVersesByChapter", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });

@@ -39,7 +39,7 @@ describe("useRemindersSetting", () => {
 
 describe("useDueReviewNotification", () => {
   it("stays silent when the opt-in is off", async () => {
-    // With jsdom's missing Notification this is also the unsupported path —
+    // With jsdom's missing Notification this is also the unsupported path -
     // the contract is: neither branch crashes.
     const hook = renderHook(() => useDueReviewNotification(false, 4));
     await waitFor(() => expect(hook.result.current).toBeUndefined());

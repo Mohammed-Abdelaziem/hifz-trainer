@@ -23,7 +23,7 @@ export interface PaceStats {
 
 /**
  * Pure pace math for the memorization planner. Rounding policy: ceil for the
- * daily rate (a fractional verse a day is meaningless — the plan must never
+ * daily rate (a fractional verse a day is meaningless - the plan must never
  * end one day late because of rounding down), floor for daysLeft (a partial
  * day still counts as a day you can study in).
  */

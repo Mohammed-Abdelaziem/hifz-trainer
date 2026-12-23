@@ -7,7 +7,7 @@ import { getSessionUser } from "@/lib/server/auth";
 import { SITE_URL } from "@/lib/server/site-url";
 
 export const metadata: Metadata = {
-  title: "Memory Heatmap — Track Your Quran Memorization Progress",
+  title: "Memory Heatmap - Track Your Quran Memorization Progress",
   description:
     "Visualize your Quran memorization strength with an interactive mushaf heatmap. Track review activity, compare SM2 vs FSRS schedulers, and monitor long-term retention.",
   keywords: [
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     "spaced repetition stats",
   ],
   openGraph: {
-    title: "Quran Memorization Heatmap — Wholly Quran",
+    title: "Quran Memorization Heatmap - Wholly Quran",
     description:
       "Interactive heatmap showing your Quran memorization strength across all 114 surahs.",
     url: `${SITE_URL}/analytics`,

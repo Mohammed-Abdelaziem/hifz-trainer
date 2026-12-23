@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        // /dashboard/ used to be listed but no such route exists — the
+        // /dashboard/ used to be listed but no such route exists - the
         // dashboard lives at "/". /analytics and /settings are per-user pages
         // with nothing for a crawler to see.
         disallow: ["/api/", "/settings", "/analytics"],

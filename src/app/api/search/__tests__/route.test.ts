@@ -136,7 +136,7 @@ describe("/api/search", () => {
         surahId: 2,
         ayahNumber: 255,
         wordsJson: JSON.stringify([
-          { text_uthmani: "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ", translation: "Allah — there is no deity except Him" },
+          { text_uthmani: "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ", translation: "Allah - there is no deity except Him" },
         ]),
       },
     ]);

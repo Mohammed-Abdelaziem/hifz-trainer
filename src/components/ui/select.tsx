@@ -24,7 +24,7 @@ export interface SelectProps
   options: SelectOption[];
   /** Controlled value (string or number). */
   value?: string | number;
-  /** Uncontrolled initial value — legacy parity with the native select. */
+  /** Uncontrolled initial value - legacy parity with the native select. */
   defaultValue?: string | number;
   /**
    * Fires with the same shape the native select produced
@@ -37,7 +37,7 @@ export interface SelectProps
  * Listbox-style dropdown replacing the restyled native <select>: the menu
  * itself is fully themed now (rows, hover states, checkmarks, open/close
  * animation), grows upward over fixed bottom bars, and follows the WAI-ARIA
- * select-only combobox pattern — trigger is role="combobox", the menu is a
+ * select-only combobox pattern - trigger is role="combobox", the menu is a
  * real role="listbox" with aria-activedescendant navigation.
  */
 export const Select = forwardRef<HTMLButtonElement, SelectProps>(

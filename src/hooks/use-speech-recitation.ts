@@ -228,7 +228,7 @@ export function useSpeechRecitation({
         setIsListening(false);
         return;
       }
-      // Browser stopped after a pause or transient network hiccup — resume
+      // Browser stopped after a pause or transient network hiccup - resume
       const delay = networkRetriesRef.current > 0 ? 600 : 0;
       retryTimerRef.current = setTimeout(() => {
         if (!wantListeningRef.current) return;
@@ -248,7 +248,7 @@ export function useSpeechRecitation({
     } catch {
       wantListeningRef.current = false;
       setIsListening(false);
-      setError("Could not start microphone — please try again.");
+      setError("Could not start microphone - please try again.");
     }
   }, [lang, stop]);
 

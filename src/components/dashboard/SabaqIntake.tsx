@@ -44,7 +44,7 @@ export function SabaqIntake({ availableSurahs }: { availableSurahs: IntakeSurah[
     toAyah <= maxAyah &&
     count <= cap;
 
-  // The why, not just the yes/no — the old tooltip-only validation left
+  // The why, not just the yes/no - the old tooltip-only validation left
   // mobile users with a dead button and no explanation.
   function invalidReason(): string | null {
     if (!surah) return null;
@@ -54,12 +54,12 @@ export function SabaqIntake({ availableSurahs }: { availableSurahs: IntakeSurah[
     if (!Number.isInteger(toAyah)) return '"To" must be a whole verse number.';
     if (toAyah < fromAyah) return '"To" must not be before "From".';
     if (toAyah > maxAyah) {
-      return `Surah ${surah.name_simple} has ${maxAyah} ayah${maxAyah === 1 ? "" : "s"} — "To" is above that.`;
+      return `Surah ${surah.name_simple} has ${maxAyah} ayah${maxAyah === 1 ? "" : "s"} - "To" is above that.`;
     }
     if (count > cap) {
       return knownMode
-        ? `Mark at most ${KNOWN_RANGE_MAX} verses at a time — split very long spans.`
-        : `Up to ${SABAQ_BATCH_MAX} verses per request — split the range and add in parts.`;
+        ? `Mark at most ${KNOWN_RANGE_MAX} verses at a time - split very long spans.`
+        : `Up to ${SABAQ_BATCH_MAX} verses per request - split the range and add in parts.`;
     }
     return null;
   }
@@ -100,7 +100,7 @@ export function SabaqIntake({ availableSurahs }: { availableSurahs: IntakeSurah[
         if (changed > 0) parts.push(`${changed} moved from the hifz cycle`);
         if (alreadyKnown > 0) parts.push(`${alreadyKnown} already known`);
         if (invalid > 0) parts.push(`${invalid} not in the Quran`);
-        setStatus(parts.length === 0 ? "Nothing changed" : `Known ✓ ${parts.join(" — ")}`);
+        setStatus(parts.length === 0 ? "Nothing changed" : `Known ✓ ${parts.join(" - ")}`);
         await queryClient.invalidateQueries({ queryKey: ["queue"] });
         await queryClient.invalidateQueries({ queryKey: ["memory-map"] });
         await queryClient.invalidateQueries({ queryKey: ["pace"] });
@@ -135,12 +135,12 @@ export function SabaqIntake({ availableSurahs }: { availableSurahs: IntakeSurah[
       if (added > 0) parts.push(`Added ${added} verse${added === 1 ? "" : "s"} to Sabaq`);
       if (duplicate > 0) parts.push(`${duplicate} already tracked`);
       if (invalid > 0) parts.push(`${invalid} not in the Quran`);
-      setStatus(parts.length === 0 ? "Nothing was added" : parts.join(" — "));
+      setStatus(parts.length === 0 ? "Nothing was added" : parts.join(" - "));
       await queryClient.invalidateQueries({ queryKey: ["queue"] });
       await queryClient.invalidateQueries({ queryKey: ["memory-map"] });
       await queryClient.invalidateQueries({ queryKey: ["pace"] });
     } catch {
-      setStatus("Network error — try again");
+      setStatus("Network error - try again");
     } finally {
       setSaving(false);
     }
@@ -210,7 +210,7 @@ export function SabaqIntake({ availableSurahs }: { availableSurahs: IntakeSurah[
             type="checkbox"
             checked={knownMode}
             onChange={(e) => setKnownMode(e.target.checked)}
-            aria-label="I already know this — skip the hifz process"
+            aria-label="I already know this - skip the hifz process"
             className="h-4 w-4 cursor-pointer accent-teal-600"
           />
           I already know it
@@ -263,7 +263,7 @@ export function SabaqIntake({ availableSurahs }: { availableSurahs: IntakeSurah[
           <span className="text-stone-500 dark:text-stone-400">
             {status ??
               (knownMode
-                ? `Marks verses as already memorized (up to ${KNOWN_RANGE_MAX} at a time) — they skip the Sabaq → Sabqi → Manzil process.`
+                ? `Marks verses as already memorized (up to ${KNOWN_RANGE_MAX} at a time) - they skip the Sabaq → Sabqi → Manzil process.`
                 : `Add up to ${SABAQ_BATCH_MAX} new verses to your daily plan.`)}
           </span>
         )}

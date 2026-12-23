@@ -29,7 +29,7 @@ describe("usePassiveReadingTracker", () => {
       { initialProps: { key: "19:1" as string } }
     );
 
-    // Each verse lasts 1.5s — faster than the old 2s debounce window.
+    // Each verse lasts 1.5s - faster than the old 2s debounce window.
     for (let i = 2; i <= 6; i += 1) {
       act(() => {
         vi.advanceTimersByTime(1500);
