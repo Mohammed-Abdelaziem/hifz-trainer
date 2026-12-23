@@ -6,13 +6,13 @@ import { tokenizeTranscript } from "@/lib/tasmee";
 const emptySubscribe = () => () => {};
 
 const SPEECH_RMS_THRESHOLD = 0.011;
-const DIP_RMS_THRESHOLD = 0.022;
-const SILENCE_FLUSH_MS = 350;
-const SOFT_SEGMENT_MS = 1400;
-const MAX_SEGMENT_MS = 2400;
-const DIP_MIN_MS = 100;
-const MIN_BLOB_BYTES = 450;
-const VOICE_BITRATE_BPS = 16_000;
+const DIP_RMS_THRESHOLD = 0.02;
+const SILENCE_FLUSH_MS = 550;
+const SOFT_SEGMENT_MS = 2800;
+const MAX_SEGMENT_MS = 4500;
+const DIP_MIN_MS = 160;
+const MIN_BLOB_BYTES = 700;
+const VOICE_BITRATE_BPS = 32_000;
 
 function supportsMediaRecorder(): boolean {
   return (
@@ -41,6 +41,8 @@ function pickMimeType(): string {
 
 interface UseWhisperRecitationOptions {
   onFinalTokens: (tokens: string[], raw: string) => void;
+  /** Returns recently matched Quranic words (never upcoming words) as Whisper context. */
+  getContext?: () => string;
 }
 
 /**
@@ -55,7 +57,10 @@ interface UseWhisperRecitationOptions {
  *    exact spoken order (never causing out-of-order false mistakes).
  *  - Manual `flushNow()` for instant check on Spacebar / button tap.
  */
-export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOptions) {
+export function useWhisperRecitation({
+  onFinalTokens,
+  getContext,
+}: UseWhisperRecitationOptions) {
   const isSupported = useSyncExternalStore(emptySubscribe, supportsMediaRecorder, () => false);
 
   const [isListening, setIsListening] = useState(false);
@@ -64,9 +69,11 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
   const [error, setError] = useState<string | null>(null);
 
   const onFinalRef = useRef(onFinalTokens);
+  const getContextRef = useRef(getContext);
   useEffect(() => {
     onFinalRef.current = onFinalTokens;
-  }, [onFinalTokens]);
+    getContextRef.current = getContext;
+  }, [onFinalTokens, getContext]);
 
   const activeRef = useRef(false);
   const sessionIdRef = useRef(0);
@@ -106,6 +113,8 @@ export function useWhisperRecitation({ onFinalTokens }: UseWhisperRecitationOpti
       try {
         const form = new FormData();
         form.append("audio", blob, "recitation.webm");
+        const ctx = getContextRef.current?.().trim();
+        if (ctx) form.append("context", ctx);
         const res = await fetch("/api/tasmee/transcribe", {
           method: "POST",
           body: form,

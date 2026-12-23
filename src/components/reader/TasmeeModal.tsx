@@ -183,8 +183,24 @@ export function TasmeeModal({
     onNetworkBlocked: handleBrowserNetworkBlocked,
   });
 
+  const cursorRef = useRef(state.cursor);
+  useEffect(() => {
+    cursorRef.current = state.cursor;
+  }, [state.cursor]);
+
+  const getWhisperContext = useCallback(() => {
+    const end = cursorRef.current;
+    if (end <= 0) return "";
+    const start = Math.max(0, end - 10);
+    return words
+      .slice(start, end)
+      .map((w) => w.text)
+      .join(" ");
+  }, [words]);
+
   const whisperSpeech = useWhisperRecitation({
     onFinalTokens: handleFinalTokens,
+    getContext: getWhisperContext,
   });
 
   const { stop: stopBrowser, start: startBrowser } = browserSpeech;

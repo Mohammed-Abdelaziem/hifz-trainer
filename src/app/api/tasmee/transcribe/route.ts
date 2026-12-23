@@ -38,7 +38,9 @@ function resolveProvider(): WhisperProvider | null {
     return {
       name: "groq",
       endpoint: "https://api.groq.com/openai/v1/audio/transcriptions",
-      model: "whisper-large-v3-turbo",
+      // Full whisper-large-v3 has significantly better Classical Arabic / Quran
+      // accuracy than the pruned turbo variant while still running sub-second on Groq.
+      model: "whisper-large-v3",
       apiKey: groqKey,
     };
   }
@@ -121,10 +123,17 @@ export async function POST(req: Request) {
   const mime = audio.type || "audio/webm";
   const ext = mime.includes("mp4") ? "mp4" : mime.includes("ogg") ? "ogg" : mime.includes("wav") ? "wav" : "webm";
 
+  const contextRaw = formData.get("context");
+  const safeContext =
+    typeof contextRaw === "string" ? contextRaw.trim().slice(0, 200) : "";
+
   const upstream = new FormData();
   upstream.append("file", audio, `recitation.${ext}`);
   upstream.append("model", provider.model);
   upstream.append("language", "ar");
+  if (safeContext) {
+    upstream.append("prompt", safeContext);
+  }
   upstream.append("temperature", "0");
   upstream.append("response_format", "verbose_json");
 

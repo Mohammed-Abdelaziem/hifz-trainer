@@ -57,6 +57,61 @@ const UTHMANI_EQUIVALENTS: Record<string, string> = {
 };
 
 /**
+ * Spoken letter sequences for Quranic Huruf Muqatta'at (disconnected opening
+ * letters), since Whisper transcribes "الم" as "ألف لام ميم", "يس" as
+ * "يا سين", etc.
+ */
+const MUQATTAAT_SPOKEN: Record<string, string[]> = {
+  الم: ["الف", "لام", "ميم"],
+  المص: ["الف", "لام", "ميم", "صاد"],
+  الر: ["الف", "لام", "را"],
+  المر: ["الف", "لام", "ميم", "را"],
+  كهيعص: ["كاف", "ها", "يا", "عين", "صاد"],
+  طه: ["طا", "ها"],
+  طسم: ["طا", "سين", "ميم"],
+  طس: ["طا", "سين"],
+  يس: ["يا", "سين"],
+  ص: ["صاد"],
+  حم: ["حا", "ميم"],
+  عسق: ["عين", "سين", "قاف"],
+  ق: ["قاف"],
+  ن: ["نون"],
+};
+
+/**
+ * Checks whether tokens starting at `startIdx` match a Muqatta'at word
+ * (e.g. ["الف", "لام", "ميم"] for "الم"). Returns number of tokens consumed,
+ * or 0 if not a match.
+ */
+function matchMuqattaat(tokens: string[], startIdx: number, expectedNorm: string): number {
+  const spokenSeq = MUQATTAAT_SPOKEN[expectedNorm];
+  if (!spokenSeq) return 0;
+
+  // Case A: Whisper output the letter names as separate words ("الف لام ميم")
+  if (startIdx + spokenSeq.length <= tokens.length) {
+    let allMatch = true;
+    for (let i = 0; i < spokenSeq.length; i++) {
+      if (!wordsMatch(tokens[startIdx + i], spokenSeq[i])) {
+        allMatch = false;
+        break;
+      }
+    }
+    if (allMatch) return spokenSeq.length;
+  }
+
+  // Case B: Whisper joined the letter names into 1 token ("الفلاميم" / "ياسين" / "طاها")
+  const joinedSeq = spokenSeq.join("");
+  if (wordsMatch(tokens[startIdx], joinedSeq)) return 1;
+
+  // Case C: Whisper merged two of the letter names (e.g. ["الف", "لامميم"])
+  if (startIdx + 1 < tokens.length && wordsMatch(tokens[startIdx] + tokens[startIdx + 1], joinedSeq)) {
+    return 2;
+  }
+
+  return 0;
+}
+
+/**
  * Normalizes a single Arabic word for recitation comparison: folds diacritics,
  * strips punctuation/waqf ornaments, and maps Uthmani spellings to Imlai.
  */
@@ -219,6 +274,16 @@ export function applySpokenTokens(
       continue;
     }
 
+    // 1b. Huruf Muqatta'at ("الم" -> "ألف لام ميم", "يس" -> "يا سين", etc.)
+    const muqConsumed = matchMuqattaat(tokens, t, expected.normalized);
+    if (muqConsumed > 0) {
+      if (statuses[cursor] === "hidden") statuses[cursor] = "matched";
+      cursor += 1;
+      t += muqConsumed - 1;
+      lastMismatch = null;
+      continue;
+    }
+
     // 2. Compound spoken token: STT joined two adjacent expected words ("ياايها", "بسمالله")
     if (cursor + 1 < words.length) {
       const joinedExpected = expected.normalized + words[cursor + 1].normalized;
@@ -241,6 +306,17 @@ export function applySpokenTokens(
         lastMismatch = null;
         continue;
       }
+    }
+
+    // 3b. Stray cut-off fragment (1-2 chars at chunk boundary) right before a valid match:
+    // skip the artifact instead of aborting the rest of the spoken phrase.
+    if (
+      token.length <= 2 &&
+      t + 1 < tokens.length &&
+      (wordsMatch(tokens[t + 1], expected.normalized) ||
+        matchMuqattaat(tokens, t + 1, expected.normalized) > 0)
+    ) {
+      continue;
     }
 
     // 4. Lookahead: did the user skip 1..lookahead words and say a following word?

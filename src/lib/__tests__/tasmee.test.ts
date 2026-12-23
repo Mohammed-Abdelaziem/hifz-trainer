@@ -174,4 +174,43 @@ describe("tasmee recitation engine", () => {
     expect(conjState.cursor).toBe(2);
     expect(conjState.lastMismatch).toBeNull();
   });
+
+  it("matches Huruf Muqatta'at (Alif Lam Mim, Ya Sin, Ta Ha) and skips stray boundary fragments", () => {
+    const baqarahStart = [
+      makeAyah("2:1", 1, ["الٓمٓ"]),
+      makeAyah("2:2", 2, ["ذَٰلِكَ", "ٱلْكِتَـٰبُ"]),
+    ];
+    const words = buildTasmeeWords(baqarahStart);
+    let state = createTasmeeState(words.length);
+
+    state = applySpokenTokens(words, state, tokenizeTranscript("ألف لام ميم ذلك الكتاب"), {
+      allowStop: true,
+    });
+    expect(state.cursor).toBe(3);
+    expect(state.lastMismatch).toBeNull();
+
+    // Ya Sin spoken as two words or joined
+    const yasinWords = buildTasmeeWords([makeAyah("36:1", 1, ["يسٓ"])]);
+    expect(
+      applySpokenTokens(yasinWords, createTasmeeState(1), tokenizeTranscript("يا سين"), {
+        allowStop: true,
+      }).cursor
+    ).toBe(1);
+    expect(
+      applySpokenTokens(yasinWords, createTasmeeState(1), tokenizeTranscript("ياسين"), {
+        allowStop: true,
+      }).cursor
+    ).toBe(1);
+
+    // Stray 1-char cut-off syllable before a valid word should not abort the phrase
+    const fatihah = buildTasmeeWords([makeAyah("1:1", 1, ["ٱلرَّحْمَـٰنِ", "ٱلرَّحِيمِ"])]);
+    const recovered = applySpokenTokens(
+      fatihah,
+      createTasmeeState(fatihah.length),
+      tokenizeTranscript("ه الرحمن الرحيم"),
+      { allowStop: true }
+    );
+    expect(recovered.cursor).toBe(2);
+    expect(recovered.lastMismatch).toBeNull();
+  });
 });
