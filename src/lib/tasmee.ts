@@ -379,10 +379,16 @@ function alignFlowPhrase(
         }
       }
 
-      // Option 6: STT joined 2 expected words into 1 spoken token ("بسمالله")
+      // Option 6: STT joined 2 expected words into 1 spoken token ("بسمالله").
+      // Require the spoken token to actually cover both words (length within 1 of
+      // joinedExp) so a single word like "الكتاب" cannot swallow a short next word "لا".
       if (j >= 2) {
         const joinedExp = words[state.cursor + j - 2].normalized + expNorm;
-        if (wordsMatch(tokens[i - 1], joinedExp)) {
+        const tok = tokens[i - 1];
+        if (
+          tok.length >= joinedExp.length - 1 &&
+          levenshtein(tok, joinedExp) <= 1
+        ) {
           const score = dp[i - 1][j - 2] + 5.5;
           if (score > best) {
             best = score;
