@@ -7,12 +7,14 @@ const emptySubscribe = () => () => {};
 
 const SPEECH_RMS_THRESHOLD = 0.011;
 const DIP_RMS_THRESHOLD = 0.018;
-const SILENCE_FLUSH_MS = 420;
-const SOFT_SEGMENT_MS = 2600;
+const MIN_SPEECH_BEFORE_SILENCE_MS = 1400;
+const SILENCE_FLUSH_MS = 650;
+const SOFT_SEGMENT_MS = 3500;
 const MAX_SEGMENT_MS = 8000;
-const DIP_MIN_MS = 180;
+const DIP_MIN_MS = 200;
 const MIN_BLOB_BYTES = 1200;
 const VOICE_BITRATE_BPS = 32_000;
+const RATE_LIMIT_RETRY_MS = 3000;
 
 function supportsMediaRecorder(): boolean {
   return (
@@ -111,15 +113,29 @@ export function useWhisperRecitation({
       pendingUploadsRef.current += 1;
       setIsTranscribing(true);
       try {
-        const form = new FormData();
-        form.append("audio", blob, "recitation.webm");
-        const ctx = getContextRef.current?.().trim();
-        if (ctx) form.append("context", ctx);
-        const res = await fetch("/api/tasmee/transcribe", {
-          method: "POST",
-          body: form,
-        });
+        const postClip = () => {
+          const form = new FormData();
+          form.append("audio", blob, "recitation.webm");
+          const ctx = getContextRef.current?.().trim();
+          if (ctx) form.append("context", ctx);
+          return fetch("/api/tasmee/transcribe", {
+            method: "POST",
+            body: form,
+          });
+        };
+
+        let res = await postClip();
         if (sessionId !== sessionIdRef.current) return;
+
+        // If rate-limited (429), back off briefly and retry once automatically
+        // instead of dropping the recited phrase.
+        if (res.status === 429) {
+          await new Promise((resolve) => setTimeout(resolve, RATE_LIMIT_RETRY_MS));
+          if (sessionId !== sessionIdRef.current) return;
+          res = await postClip();
+          if (sessionId !== sessionIdRef.current) return;
+        }
+
         if (!res.ok) {
           const body = (await res.json().catch(() => null)) as { error?: string } | null;
           setError(body?.error ?? `Transcription failed (${res.status})`);
@@ -342,7 +358,11 @@ export function useWhisperRecitation({
       const silentFor = lastVoiceAt > 0 ? now - lastVoiceAt : 0;
       const briefDip = lastDipAt > 0 && now - lastDipAt >= DIP_MIN_MS;
       const shouldFlush =
-        (heardSpeech && lastVoiceAt > 0 && silentFor >= SILENCE_FLUSH_MS) ||
+        (heardSpeech &&
+          lastVoiceAt > 0 &&
+          silentFor >= SILENCE_FLUSH_MS &&
+          elapsed >= MIN_SPEECH_BEFORE_SILENCE_MS) ||
+        (heardSpeech && lastVoiceAt > 0 && silentFor >= 1100) ||
         (heardSpeech && elapsed >= SOFT_SEGMENT_MS && briefDip) ||
         (heardSpeech && elapsed >= MAX_SEGMENT_MS);
 

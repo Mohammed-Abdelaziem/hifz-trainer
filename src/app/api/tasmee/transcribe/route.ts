@@ -20,7 +20,7 @@ const HALLUCINATION_PATTERNS = [
 ];
 
 interface WhisperProvider {
-  name: "tarteel-hf" | "groq" | "openai";
+  name: "tarteel-hf" | "groq" | "groq-turbo" | "openai";
   endpoint: string;
   model: string;
   apiKey: string;
@@ -64,6 +64,14 @@ function resolveProviders(includeCoolingDown = false): WhisperProvider[] {
       // Full whisper-large-v3 has significantly better Classical Arabic / Quran
       // accuracy than the pruned turbo variant while still running sub-second on Groq.
       model: "whisper-large-v3",
+      apiKey: groqKey,
+    });
+    // Separate Groq rate-limit bucket: if whisper-large-v3 hits 429 (20 RPM free tier),
+    // automatically fail over to whisper-large-v3-turbo instead of returning 429.
+    providers.push({
+      name: "groq-turbo",
+      endpoint: "https://api.groq.com/openai/v1/audio/transcriptions",
+      model: "whisper-large-v3-turbo",
       apiKey: groqKey,
     });
   }
