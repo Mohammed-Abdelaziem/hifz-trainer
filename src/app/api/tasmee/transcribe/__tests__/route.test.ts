@@ -104,4 +104,35 @@ describe("/api/tasmee/transcribe", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, text: "", provider: "groq" });
   });
+
+  it("POST prioritizes Tarteel HF when HF_TOKEN is set and falls back to Groq on 503", async () => {
+    process.env.HF_TOKEN = "hf_test_123";
+    process.env.GROQ_API_KEY = "gsk_test_123";
+    (getSessionUser as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "u1" });
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("Model loading", { status: 503 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ text: "الحمد لله رب العالمين" }), { status: 200 })
+      );
+    vi.stubGlobal("fetch", mockFetch);
+
+    const form = new FormData();
+    form.append("audio", new Blob(["audio-data"], { type: "audio/webm" }), "clip.webm");
+    const req = new Request("http://localhost/api/tasmee/transcribe", {
+      method: "POST",
+      body: form,
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      ok: true,
+      text: "الحمد لله رب العالمين",
+      provider: "groq",
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(String(mockFetch.mock.calls[0][0])).toContain("tarteel-ai/whisper-base-ar-quran");
+    expect(mockFetch.mock.calls[1][0]).toBe("https://api.groq.com/openai/v1/audio/transcriptions");
+  });
 });

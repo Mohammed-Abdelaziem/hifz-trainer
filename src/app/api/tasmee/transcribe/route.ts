@@ -33,43 +33,47 @@ interface WhisperVerboseResponse {
   segments?: WhisperSegment[];
 }
 
-function resolveProvider(): WhisperProvider | null {
+/**
+ * Returns configured providers in priority order so if the primary provider
+ * (e.g. HuggingFace Tarteel cold-starting with 503) is temporarily unavailable,
+ * we seamlessly fall back to Groq/OpenAI without interrupting the reciter.
+ */
+function resolveProviders(): WhisperProvider[] {
+  const providers: WhisperProvider[] = [];
   const hfToken = process.env.HF_TOKEN?.trim();
   if (hfToken) {
-    return {
+    providers.push({
       name: "tarteel-hf",
       endpoint:
         "https://router.huggingface.co/hf-inference/models/tarteel-ai/whisper-base-ar-quran",
       model: "tarteel-ai/whisper-base-ar-quran",
       apiKey: hfToken,
-    };
+    });
   }
   const groqKey = process.env.GROQ_API_KEY?.trim();
   if (groqKey) {
-    return {
+    providers.push({
       name: "groq",
       endpoint: "https://api.groq.com/openai/v1/audio/transcriptions",
       // Full whisper-large-v3 has significantly better Classical Arabic / Quran
       // accuracy than the pruned turbo variant while still running sub-second on Groq.
       model: "whisper-large-v3",
       apiKey: groqKey,
-    };
+    });
   }
   const openaiKey = process.env.OPENAI_API_KEY?.trim();
   if (openaiKey) {
-    return {
+    providers.push({
       name: "openai",
-      endpoint: "https://api.openai.com/v1/audio/transcriptions",
+      endpoint: "https://api.openai.com/openai/v1/audio/transcriptions",
       model: "whisper-1",
       apiKey: openaiKey,
-    };
+    });
   }
-  return null;
+  return providers;
 }
 
 function cleanWhisperText(data: WhisperVerboseResponse): string {
-  // If verbose segments are present, drop segments that are almost certainly
-  // breath/background noise rather than speech.
   if (Array.isArray(data.segments) && data.segments.length > 0) {
     const spoken = data.segments
       .filter((s) => (s.no_speech_prob ?? 0) < NO_SPEECH_CUTOFF)
@@ -86,22 +90,69 @@ function cleanWhisperText(data: WhisperVerboseResponse): string {
   return raw;
 }
 
+async function callProvider(
+  provider: WhisperProvider,
+  audio: Blob,
+  mime: string,
+  ext: string,
+  safeContext: string
+): Promise<{ ok: true; text: string } | { ok: false; status: number }> {
+  let res: Response;
+  if (provider.name === "tarteel-hf") {
+    const audioBytes = await audio.arrayBuffer();
+    res = await fetch(provider.endpoint, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${provider.apiKey}`,
+        "Content-Type": mime,
+      },
+      body: audioBytes,
+      signal: AbortSignal.timeout(12_000),
+    });
+  } else {
+    const upstream = new FormData();
+    upstream.append("file", audio, `recitation.${ext}`);
+    upstream.append("model", provider.model);
+    upstream.append("language", "ar");
+    upstream.append("prompt", safeContext);
+    upstream.append("temperature", "0");
+    upstream.append("response_format", "verbose_json");
+
+    res = await fetch(provider.endpoint, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${provider.apiKey}`,
+      },
+      body: upstream,
+      signal: AbortSignal.timeout(12_000),
+    });
+  }
+
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    console.error(`[/api/tasmee/transcribe] ${provider.name} HTTP ${res.status}:`, detail.slice(0, 300));
+    return { ok: false, status: res.status };
+  }
+
+  const data = (await res.json()) as WhisperVerboseResponse;
+  return { ok: true, text: cleanWhisperText(data) };
+}
+
 /** Reports whether server-side Whisper transcription is configured. */
 export async function GET() {
-  const provider = resolveProvider();
+  const providers = resolveProviders();
   return Response.json({
-    configured: provider !== null,
-    provider: provider?.name ?? null,
+    configured: providers.length > 0,
+    provider: providers[0]?.name ?? null,
   });
 }
 
 /**
- * Transcribes a recorded Arabic recitation clip via Groq or OpenAI Whisper.
- * Works in every browser (Brave, Firefox, Safari, Chrome, Edge, mobile) via
- * standard MediaRecorder without depending on Google's Web Speech API.
+ * Transcribes a recorded Arabic recitation clip via Tarteel Quran Whisper
+ * (HuggingFace), Groq Whisper, or OpenAI Whisper with automatic failover.
  */
 export async function POST(req: Request) {
-  const provider = resolveProvider();
+  const providers = resolveProviders();
 
   // Overlap session verification with multipart parsing to shave latency off
   // every recitation chunk.
@@ -113,9 +164,9 @@ export async function POST(req: Request) {
   if (!user) {
     return Response.json({ error: "Sign in to use AI Whisper voice recognition" }, { status: 401 });
   }
-  if (!provider) {
+  if (providers.length === 0) {
     return Response.json(
-      { error: "Whisper voice transcription is not configured (set GROQ_API_KEY)." },
+      { error: "Whisper voice transcription is not configured (set HF_TOKEN or GROQ_API_KEY)." },
       { status: 503 }
     );
   }
@@ -140,53 +191,22 @@ export async function POST(req: Request) {
       ? contextRaw.trim().slice(0, 200)
       : "القرآن الكريم";
 
-  try {
-    let res: Response;
-    if (provider.name === "tarteel-hf") {
-      // HuggingFace Inference API accepts raw audio bytes directly
-      const audioBytes = await audio.arrayBuffer();
-      res = await fetch(provider.endpoint, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${provider.apiKey}`,
-          "Content-Type": mime,
-        },
-        body: audioBytes,
-        signal: AbortSignal.timeout(15_000),
-      });
-    } else {
-      const upstream = new FormData();
-      upstream.append("file", audio, `recitation.${ext}`);
-      upstream.append("model", provider.model);
-      upstream.append("language", "ar");
-      upstream.append("prompt", safeContext);
-      upstream.append("temperature", "0");
-      upstream.append("response_format", "verbose_json");
-
-      res = await fetch(provider.endpoint, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${provider.apiKey}`,
-        },
-        body: upstream,
-        signal: AbortSignal.timeout(12_000),
-      });
+  let lastStatus = 502;
+  for (const provider of providers) {
+    try {
+      const outcome = await callProvider(provider, audio, mime, ext, safeContext);
+      if (outcome.ok) {
+        return Response.json({ ok: true, text: outcome.text, provider: provider.name });
+      }
+      lastStatus = outcome.status === 429 ? 429 : 502;
+    } catch (err) {
+      console.error(`[/api/tasmee/transcribe] ${provider.name} failed:`, err);
+      lastStatus = 502;
     }
-
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      console.error(`[/api/tasmee/transcribe] ${provider.name} HTTP ${res.status}:`, detail.slice(0, 300));
-      return Response.json(
-        { error: "Transcription service returned an error — please try again" },
-        { status: res.status === 429 ? 429 : 502 }
-      );
-    }
-
-    const data = (await res.json()) as WhisperVerboseResponse;
-    const text = cleanWhisperText(data);
-    return Response.json({ ok: true, text, provider: provider.name });
-  } catch (err) {
-    console.error("[/api/tasmee/transcribe]", err);
-    return Response.json({ error: "Could not reach transcription service" }, { status: 502 });
   }
+
+  return Response.json(
+    { error: "Transcription service returned an error — please try again" },
+    { status: lastStatus }
+  );
 }

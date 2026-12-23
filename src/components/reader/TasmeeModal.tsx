@@ -77,6 +77,7 @@ export function TasmeeModal({
   const [lastHeard, setLastHeard] = useState("");
   const [saving, setSaving] = useState(false);
   const [whisperConfigured, setWhisperConfigured] = useState(false);
+  const [whisperProvider, setWhisperProvider] = useState<string | null>(null);
   const [enginePref, setEnginePref] = useState<"auto" | "whisper" | "browser">("auto");
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
 
@@ -84,9 +85,10 @@ export function TasmeeModal({
     let cancelled = false;
     fetch("/api/tasmee/transcribe")
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { configured?: boolean } | null) => {
+      .then((data: { configured?: boolean; provider?: string | null } | null) => {
         if (!cancelled && data?.configured) {
           setWhisperConfigured(true);
+          setWhisperProvider(data.provider ?? null);
         }
       })
       .catch(() => {});
@@ -508,7 +510,7 @@ export function TasmeeModal({
                       : "text-stone-500 hover:text-stone-800 dark:text-stone-400"
                   )}
                 >
-                  AI Whisper
+                  {whisperProvider === "tarteel-hf" ? "Quran AI" : "AI Whisper"}
                 </button>
                 <button
                   type="button"
