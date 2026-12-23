@@ -13,6 +13,7 @@ describe("/api/tasmee/transcribe", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    delete process.env.HF_TOKEN;
     delete process.env.GROQ_API_KEY;
     delete process.env.OPENAI_API_KEY;
   });

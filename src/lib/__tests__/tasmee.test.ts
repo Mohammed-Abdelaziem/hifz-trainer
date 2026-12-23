@@ -62,7 +62,7 @@ describe("tasmee recitation engine", () => {
     expect(state.statuses).toEqual(["matched", "matched", "matched", "matched"]);
   });
 
-  it("stops the reciter and records a mistake when a wrong word is spoken", () => {
+  it("stops the reciter and records a mistake when a wrong word is spoken in strict mode", () => {
     const ayahs = [
       makeAyah("1:2", 2, ["ٱلْحَمْدُ", "لِلَّهِ", "رَبِّ", "ٱلْعَـٰلَمِينَ"]),
     ];
@@ -71,6 +71,7 @@ describe("tasmee recitation engine", () => {
 
     state = applySpokenTokens(words, state, tokenizeTranscript("الحمد لله مالك"), {
       allowStop: true,
+      mode: "strict",
     });
     expect(state.cursor).toBe(2);
     expect(state.lastMismatch?.kind).toBe("wrong");
@@ -80,9 +81,49 @@ describe("tasmee recitation engine", () => {
     // Repeating the right word clears the stop and continues
     state = applySpokenTokens(words, state, tokenizeTranscript("رب العالمين"), {
       allowStop: true,
+      mode: "strict",
     });
     expect(state.cursor).toBe(4);
     expect(state.lastMismatch).toBeNull();
+  });
+
+  it("in flow mode aligns the whole ayah without throwing away valid words after one glitch", () => {
+    const ayahs = [
+      makeAyah("2:3", 3, [
+        "ٱلَّذِينَ",
+        "يُؤْمِنُونَ",
+        "بِٱلْغَيْبِ",
+        "وَيُقِيمُونَ",
+        "ٱلصَّلَوٰةَ",
+        "وَمِمَّا",
+        "رَزَقْنَـٰهُمْ",
+        "يُنفِقُونَ",
+      ]),
+    ];
+    const words = buildTasmeeWords(ayahs);
+    // Suppose Whisper garbled "بالغيب" into "كلمة" in the middle of a fluent ayah
+    const state = applySpokenTokens(
+      words,
+      createTasmeeState(words.length),
+      tokenizeTranscript("الذين يؤمنون كلمة ويقيمون الصلاة ومما رزقناهم ينفقون"),
+      { allowStop: true, mode: "flow" }
+    );
+    expect(state.cursor).toBe(8);
+    expect(state.statuses[0]).toBe("matched");
+    expect(state.statuses[1]).toBe("matched");
+    expect(state.statuses[2]).toBe("missed");
+    expect(state.statuses[3]).toBe("matched");
+    expect(state.statuses[4]).toBe("matched");
+    expect(state.statuses[5]).toBe("matched");
+    expect(state.statuses[6]).toBe("matched");
+    expect(state.statuses[7]).toBe("matched");
+    expect(state.lastMismatch?.expected.text).toBe("بِٱلْغَيْبِ");
+  });
+
+  it("matches phonetic Arabic variants like الصلات/الصلاة and المتقيين/المتقين", () => {
+    expect(wordsMatch("الصلات", "ٱلصَّلَوٰةَ")).toBe(true);
+    expect(wordsMatch("المتقيين", "لِلْمُتَّقِينَ".slice(1))).toBe(true);
+    expect(wordsMatch("العضيم", "ٱلْعَظِيمُ")).toBe(true);
   });
 
   it("does not stop on interim transcripts, only reveals matches", () => {

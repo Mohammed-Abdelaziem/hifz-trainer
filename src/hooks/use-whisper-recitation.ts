@@ -6,11 +6,11 @@ import { tokenizeTranscript } from "@/lib/tasmee";
 const emptySubscribe = () => () => {};
 
 const SPEECH_RMS_THRESHOLD = 0.011;
-const DIP_RMS_THRESHOLD = 0.02;
-const SILENCE_FLUSH_MS = 550;
-const SOFT_SEGMENT_MS = 2800;
-const MAX_SEGMENT_MS = 4500;
-const DIP_MIN_MS = 160;
+const DIP_RMS_THRESHOLD = 0.018;
+const SILENCE_FLUSH_MS = 420;
+const SOFT_SEGMENT_MS = 2600;
+const MAX_SEGMENT_MS = 8000;
+const DIP_MIN_MS = 180;
 const MIN_BLOB_BYTES = 700;
 const VOICE_BITRATE_BPS = 32_000;
 

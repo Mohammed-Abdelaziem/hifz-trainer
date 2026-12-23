@@ -13,10 +13,11 @@ const HALLUCINATION_PATTERNS = [
   /لا\s*تنسوا\s*الاشتراك/,
   /ترجمة\s*نانسي/,
   /تلاوة\s*القرآن\s*الكريم/,
+  /^القرآن\s*الكريم\.?$/,
 ];
 
 interface WhisperProvider {
-  name: "groq" | "openai";
+  name: "tarteel-hf" | "groq" | "openai";
   endpoint: string;
   model: string;
   apiKey: string;
@@ -33,6 +34,16 @@ interface WhisperVerboseResponse {
 }
 
 function resolveProvider(): WhisperProvider | null {
+  const hfToken = process.env.HF_TOKEN?.trim();
+  if (hfToken) {
+    return {
+      name: "tarteel-hf",
+      endpoint:
+        "https://router.huggingface.co/hf-inference/models/tarteel-ai/whisper-base-ar-quran",
+      model: "tarteel-ai/whisper-base-ar-quran",
+      apiKey: hfToken,
+    };
+  }
   const groqKey = process.env.GROQ_API_KEY?.trim();
   if (groqKey) {
     return {
@@ -125,27 +136,42 @@ export async function POST(req: Request) {
 
   const contextRaw = formData.get("context");
   const safeContext =
-    typeof contextRaw === "string" ? contextRaw.trim().slice(0, 200) : "";
-
-  const upstream = new FormData();
-  upstream.append("file", audio, `recitation.${ext}`);
-  upstream.append("model", provider.model);
-  upstream.append("language", "ar");
-  if (safeContext) {
-    upstream.append("prompt", safeContext);
-  }
-  upstream.append("temperature", "0");
-  upstream.append("response_format", "verbose_json");
+    typeof contextRaw === "string" && contextRaw.trim()
+      ? contextRaw.trim().slice(0, 200)
+      : "القرآن الكريم";
 
   try {
-    const res = await fetch(provider.endpoint, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${provider.apiKey}`,
-      },
-      body: upstream,
-      signal: AbortSignal.timeout(12_000),
-    });
+    let res: Response;
+    if (provider.name === "tarteel-hf") {
+      // HuggingFace Inference API accepts raw audio bytes directly
+      const audioBytes = await audio.arrayBuffer();
+      res = await fetch(provider.endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${provider.apiKey}`,
+          "Content-Type": mime,
+        },
+        body: audioBytes,
+        signal: AbortSignal.timeout(15_000),
+      });
+    } else {
+      const upstream = new FormData();
+      upstream.append("file", audio, `recitation.${ext}`);
+      upstream.append("model", provider.model);
+      upstream.append("language", "ar");
+      upstream.append("prompt", safeContext);
+      upstream.append("temperature", "0");
+      upstream.append("response_format", "verbose_json");
+
+      res = await fetch(provider.endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${provider.apiKey}`,
+        },
+        body: upstream,
+        signal: AbortSignal.timeout(12_000),
+      });
+    }
 
     if (!res.ok) {
       const detail = await res.text().catch(() => "");

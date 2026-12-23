@@ -72,6 +72,7 @@ export function TasmeeModal({
   const [toAyah, setToAyah] = useState(initialTo);
   const [chimeEnabled, setChimeEnabled] = useState(true);
   const [autoPrompt, setAutoPrompt] = useState(true);
+  const [checkMode, setCheckMode] = useState<"flow" | "strict">("flow");
   const [hesitationPrompt, setHesitationPrompt] = useState(false);
   const [lastHeard, setLastHeard] = useState("");
   const [saving, setSaving] = useState(false);
@@ -113,9 +114,11 @@ export function TasmeeModal({
   const [state, setState] = useState<TasmeeState>(() => createTasmeeState(words.length));
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const chimeRef = useRef(chimeEnabled);
+  const checkModeRef = useRef(checkMode);
   useEffect(() => {
     chimeRef.current = chimeEnabled;
-  }, [chimeEnabled]);
+    checkModeRef.current = checkMode;
+  }, [chimeEnabled, checkMode]);
 
   const isComplete = words.length > 0 && state.cursor >= words.length;
   const currentWord = state.cursor < words.length ? words[state.cursor] : null;
@@ -130,7 +133,10 @@ export function TasmeeModal({
       setLastHeard(raw);
       setHesitationPrompt(false);
       setState((prev) => {
-        const next = applySpokenTokens(words, prev, tokens, { allowStop: true });
+        const next = applySpokenTokens(words, prev, tokens, {
+          allowStop: true,
+          mode: checkModeRef.current,
+        });
         if (next.lastMismatch && next.lastMismatch !== prev.lastMismatch && chimeRef.current) {
           playCorrectionChime();
         }
@@ -522,6 +528,38 @@ export function TasmeeModal({
                 </button>
               </div>
             )}
+            <div
+              className="inline-flex rounded-md border border-stone-200 bg-white p-0.5 text-[11px] dark:border-stone-700 dark:bg-stone-900"
+              role="group"
+              aria-label="Checking style"
+            >
+              <button
+                type="button"
+                onClick={() => setCheckMode("flow")}
+                title="Flow mode: reveals every word you got right even if one word is misheard"
+                className={cn(
+                  "cursor-pointer rounded px-2 py-0.5 font-medium transition-colors",
+                  checkMode === "flow"
+                    ? "bg-amber-600 text-white"
+                    : "text-stone-500 hover:text-stone-800 dark:text-stone-400"
+                )}
+              >
+                Flow
+              </button>
+              <button
+                type="button"
+                onClick={() => setCheckMode("strict")}
+                title="Strict mode: stops immediately at the first wrong word until you repeat it"
+                className={cn(
+                  "cursor-pointer rounded px-2 py-0.5 font-medium transition-colors",
+                  checkMode === "strict"
+                    ? "bg-stone-800 text-white dark:bg-stone-700"
+                    : "text-stone-500 hover:text-stone-800 dark:text-stone-400"
+                )}
+              >
+                Strict
+              </button>
+            </div>
             <button
               type="button"
               onClick={() => setAutoPrompt((v) => !v)}

@@ -188,9 +188,24 @@ export function levenshtein(a: string, b: string): number {
 }
 
 /**
+ * Folds phonetically close Arabic consonants that general-purpose Whisper
+ * frequently swaps during tajweed/Quranic recitation (e.g. ص/س/ث, ط/ت, ض/د,
+ * ظ/ذ/ز). Used only as a secondary check for words ≥ 4 letters so short
+ * distinct particles never false-match.
+ */
+function toPhoneticSkeleton(norm: string): string {
+  return norm
+    .replace(/[صث]/g, "س")
+    .replace(/ط/g, "ت")
+    .replace(/ض/g, "د")
+    .replace(/[ظذ]/g, "ز")
+    .replace(/(.)\1+/g, "$1"); // collapse doubled letters (e.g. المتقيين -> المتقين)
+}
+
+/**
  * Returns true if a normalized spoken token matches a normalized expected
- * Quranic word. Short particles (≤2 chars) require an exact match so "في"
- * does not match "من"; longer words allow small STT edit-distance noise.
+ * Quranic word. Short particles (≤3 chars) require an exact match (or dagger-
+ * alif fold); longer words allow small STT edit-distance and phonetic noise.
  */
 export function wordsMatch(spokenRaw: string, expectedRaw: string): boolean {
   const spoken = normalizeRecitationWord(spokenRaw);
@@ -199,17 +214,29 @@ export function wordsMatch(spokenRaw: string, expectedRaw: string): boolean {
   if (spoken === expected) return true;
 
   // Handle dropped internal alif (common Uthmani dagger-alif vs Imlai alif).
-  if (spoken.replace(/ا/g, "") === expected.replace(/ا/g, "") && Math.min(spoken.length, expected.length) >= 3) {
+  const noAlifS = spoken.replace(/ا/g, "");
+  const noAlifE = expected.replace(/ا/g, "");
+  if (noAlifS === noAlifE && Math.min(spoken.length, expected.length) >= 3) {
     return true;
   }
 
   const maxLen = Math.max(spoken.length, expected.length);
-  const dist = levenshtein(spoken, expected);
+  if (maxLen >= 4) {
+    const skS = toPhoneticSkeleton(spoken);
+    const skE = toPhoneticSkeleton(expected);
+    if (skS === skE) return true;
+    const skNoAlifS = skS.replace(/ا/g, "");
+    const skNoAlifE = skE.replace(/ا/g, "");
+    if (skNoAlifS === skNoAlifE && Math.min(skNoAlifS.length, skNoAlifE.length) >= 3) {
+      return true;
+    }
+  }
 
+  const dist = levenshtein(spoken, expected);
   if (maxLen <= 3) return false;
   if (maxLen === 4) return dist <= 1;
-  if (maxLen <= 7) return dist <= 2 && dist / maxLen <= 0.34;
-  return dist / maxLen <= 0.28;
+  if (maxLen <= 7) return dist <= 2 && dist / maxLen <= 0.35;
+  return dist / maxLen <= 0.3;
 }
 
 export type WordStatus = "hidden" | "matched" | "hinted" | "missed";
@@ -240,20 +267,263 @@ export function createTasmeeState(wordCount: number): TasmeeState {
 }
 
 /**
+ * Aligns a finalized spoken phrase against the upcoming expected words using
+ * dynamic programming (Needleman-Wunsch prefix alignment).
+ *
+ * Unlike a greedy stop-on-first-glitch loop, this never throws away the rest
+ * of an ayah when Whisper mishears 1 word in the middle: every correctly
+ * recited word reveals in green, while any genuinely wrong/skipped word is
+ * flagged in red and reported in `lastMismatch`.
+ */
+function alignFlowPhrase(
+  words: TasmeeWord[],
+  state: TasmeeState,
+  rawTokens: string[]
+): TasmeeState {
+  // Trim leading overlap echoes of the last 1–2 already-matched words
+  let startToken = 0;
+  while (startToken < rawTokens.length && state.cursor > 0) {
+    const tok = rawTokens[startToken];
+    const matchesCurrent =
+      wordsMatch(tok, words[state.cursor].normalized) ||
+      matchMuqattaat(rawTokens, startToken, words[state.cursor].normalized) > 0;
+    if (matchesCurrent) break;
+    const isEcho =
+      wordsMatch(tok, words[state.cursor - 1].normalized) ||
+      (state.cursor > 1 && wordsMatch(tok, words[state.cursor - 2].normalized));
+    if (isEcho) startToken += 1;
+    else break;
+  }
+
+  // Pre-collapse Muqatta'at sequences and split tokens into aligned spoken units
+  const tokens = rawTokens.slice(startToken);
+  if (tokens.length === 0) return state;
+
+  const remaining = words.length - state.cursor;
+  const windowLen = Math.min(remaining, Math.max(tokens.length + 4, 8));
+  const M = tokens.length;
+  const N = windowLen;
+
+  // Precompute match predicate between token i and expected word j
+  const isMatch = (i: number, j: number): boolean => {
+    const exp = words[state.cursor + j].normalized;
+    if (wordsMatch(tokens[i], exp)) return true;
+    const muq = MUQATTAAT_SPOKEN[exp];
+    if (muq && wordsMatch(tokens[i], muq.join(""))) return true;
+    return false;
+  };
+
+  // DP table: dp[i][j] = best score aligning tokens[0..i-1] with expected[0..j-1]
+  // parent[i][j]: 1 = match/sub (i-1,j-1), 2 = skip expected (i,j-1), 3 = extra spoken (i-1,j),
+  //               4 = muqattaat multi-token (i-k, j-1), 5 = split token (i-2, j-1), 6 = compound expected (i-1, j-2)
+  const dp: number[][] = Array.from({ length: M + 1 }, () => new Array<number>(N + 1).fill(-1e9));
+  const parent: number[][] = Array.from({ length: M + 1 }, () => new Array<number>(N + 1).fill(0));
+  const stepSpan: number[][] = Array.from({ length: M + 1 }, () => new Array<number>(N + 1).fill(1));
+
+  dp[0][0] = 0;
+  for (let i = 1; i <= M; i++) {
+    dp[i][0] = dp[i - 1][0] - 0.6;
+    parent[i][0] = 3;
+  }
+  for (let j = 1; j <= N; j++) {
+    dp[0][j] = dp[0][j - 1] - 1.5;
+    parent[0][j] = 2;
+  }
+
+  for (let i = 1; i <= M; i++) {
+    for (let j = 1; j <= N; j++) {
+      // Option 1: align token i-1 with expected j-1
+      const matched = isMatch(i - 1, j - 1);
+      let best = dp[i - 1][j - 1] + (matched ? 3.0 : -1.2);
+      let bestP = 1;
+      let bestSpan = 1;
+
+      // Option 2: skip expected j-1
+      const skipExp = dp[i][j - 1] - 1.5;
+      if (skipExp > best) {
+        best = skipExp;
+        bestP = 2;
+        bestSpan = 1;
+      }
+
+      // Option 3: ignore extra/noisy spoken token i-1
+      const skipTok = dp[i - 1][j] - 0.6;
+      if (skipTok > best) {
+        best = skipTok;
+        bestP = 3;
+        bestSpan = 1;
+      }
+
+      // Option 4: Muqatta'at sequence ending at token i-1 for expected j-1
+      const expNorm = words[state.cursor + j - 1].normalized;
+      const muqSeq = MUQATTAAT_SPOKEN[expNorm];
+      if (muqSeq && muqSeq.length > 1 && i >= muqSeq.length) {
+        const start = i - muqSeq.length;
+        if (matchMuqattaat(tokens, start, expNorm) === muqSeq.length) {
+          const score = dp[start][j - 1] + 3.0 * muqSeq.length;
+          if (score > best) {
+            best = score;
+            bestP = 4;
+            bestSpan = muqSeq.length;
+          }
+        }
+      }
+
+      // Option 5: STT split 1 expected word into 2 spoken tokens ("و" + "الله")
+      if (i >= 2 && wordsMatch(tokens[i - 2] + tokens[i - 1], expNorm)) {
+        const score = dp[i - 2][j - 1] + 3.2;
+        if (score > best) {
+          best = score;
+          bestP = 5;
+          bestSpan = 2;
+        }
+      }
+
+      // Option 6: STT joined 2 expected words into 1 spoken token ("بسمالله")
+      if (j >= 2) {
+        const joinedExp = words[state.cursor + j - 2].normalized + expNorm;
+        if (wordsMatch(tokens[i - 1], joinedExp)) {
+          const score = dp[i - 1][j - 2] + 5.5;
+          if (score > best) {
+            best = score;
+            bestP = 6;
+            bestSpan = 2;
+          }
+        }
+      }
+
+      dp[i][j] = best;
+      parent[i][j] = bestP;
+      stepSpan[i][j] = bestSpan;
+    }
+  }
+
+  // Pick the best expected-word prefix jEnd (1..N) after consuming all M spoken tokens
+  let bestJ = 0;
+  let bestScore = dp[M][0];
+  for (let j = 1; j <= N; j++) {
+    if (dp[M][j] > bestScore) {
+      bestScore = dp[M][j];
+      bestJ = j;
+    }
+  }
+
+  // Backtrack to find which expected words matched vs missed/wrong
+  const wordOutcome = new Map<number, { matched: boolean; spoken?: string }>();
+  let ci = M;
+  let cj = bestJ;
+  while (ci > 0 || cj > 0) {
+    const p = parent[ci][cj];
+    if (p === 1) {
+      const matched = isMatch(ci - 1, cj - 1);
+      wordOutcome.set(cj - 1, { matched, spoken: tokens[ci - 1] });
+      ci -= 1;
+      cj -= 1;
+    } else if (p === 2) {
+      wordOutcome.set(cj - 1, { matched: false });
+      cj -= 1;
+    } else if (p === 3) {
+      ci -= 1;
+    } else if (p === 4) {
+      wordOutcome.set(cj - 1, { matched: true });
+      ci -= stepSpan[ci][cj];
+      cj -= 1;
+    } else if (p === 5) {
+      wordOutcome.set(cj - 1, { matched: true });
+      ci -= 2;
+      cj -= 1;
+    } else if (p === 6) {
+      wordOutcome.set(cj - 1, { matched: true });
+      wordOutcome.set(cj - 2, { matched: true });
+      ci -= 1;
+      cj -= 2;
+    } else {
+      break;
+    }
+  }
+
+  // Trim any trailing unmatched expected words (the user simply hasn't reached them yet!)
+  let matchedEnd = bestJ;
+  while (matchedEnd > 0 && !wordOutcome.get(matchedEnd - 1)?.matched) {
+    matchedEnd -= 1;
+  }
+
+  // If NOTHING matched at all, stop at current cursor with a clear mistake
+  if (matchedEnd === 0) {
+    const expected = words[state.cursor];
+    const mistakesByVerse = {
+      ...state.mistakesByVerse,
+      [expected.verseKey]: (state.mistakesByVerse[expected.verseKey] ?? 0) + 1,
+    };
+    return {
+      ...state,
+      mistakesByVerse,
+      lastMismatch: {
+        wordIndex: state.cursor,
+        expected,
+        spoken: tokens[0],
+        kind: "wrong",
+      },
+    };
+  }
+
+  // Apply all matched & missed words up to matchedEnd without throwing away any valid words
+  const statuses = [...state.statuses];
+  const mistakesByVerse = { ...state.mistakesByVerse };
+  let lastMismatch: TasmeeMismatch | null = null;
+
+  for (let j = 0; j < matchedEnd; j++) {
+    const idx = state.cursor + j;
+    const out = wordOutcome.get(j);
+    if (out?.matched) {
+      if (statuses[idx] === "hidden") statuses[idx] = "matched";
+    } else {
+      if (statuses[idx] === "hidden") statuses[idx] = "missed";
+      const vk = words[idx].verseKey;
+      mistakesByVerse[vk] = (mistakesByVerse[vk] ?? 0) + 1;
+      lastMismatch = {
+        wordIndex: idx,
+        expected: words[idx],
+        spoken: out?.spoken ?? "(skipped)",
+        kind: out?.spoken ? "wrong" : "skipped",
+      };
+    }
+  }
+
+  return {
+    cursor: state.cursor + matchedEnd,
+    statuses,
+    mistakesByVerse,
+    hintsByVerse: state.hintsByVerse,
+    lastMismatch,
+  };
+}
+
+/**
  * Advances recitation state given newly spoken tokens.
  *
- * - `allowStop`: true for finalized speech segments (triggers a teacher "stop"
- *   mismatch if the spoken word doesn't match the expected word). False for
- *   live interim transcripts (reveals matching words immediately without
- *   interrupting the reciter mid-word).
+ * - `allowStop`: true for finalized speech segments, false for live interim
+ *   transcripts (reveals matching words immediately without interrupting).
+ * - `mode`:
+ *    - `"flow"` (default): full-phrase sequence alignment — never throws away
+ *      correct words after a single STT glitch; highlights any missed word and
+ *      keeps advancing.
+ *    - `"strict"`: stops immediately on the first wrong word until repeated.
  */
 export function applySpokenTokens(
   words: TasmeeWord[],
   state: TasmeeState,
   tokens: string[],
-  opts: { allowStop: boolean; lookahead?: number } = { allowStop: true }
+  opts: { allowStop: boolean; lookahead?: number; mode?: "flow" | "strict" } = {
+    allowStop: true,
+    mode: "flow",
+  }
 ): TasmeeState {
   if (tokens.length === 0 || state.cursor >= words.length) return state;
+
+  if (opts.allowStop && (opts.mode ?? "flow") === "flow") {
+    return alignFlowPhrase(words, state, tokens);
+  }
 
   const lookahead = opts.lookahead ?? 2;
   let cursor = state.cursor;
